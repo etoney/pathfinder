@@ -6,7 +6,7 @@ import { Fretboard, scaleDots } from '../components/Fretboard';
 import { KeySheet } from '../components/KeySheet';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
-import { playChord, playNote, playRun } from '../audio/sound';
+import { playChord, playRun } from '../audio/sound';
 import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, scalePositions, type ScalePosition } from '../theory';
 import { Hint, Label, Panel, Pill, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
@@ -67,10 +67,10 @@ export default function Scales() {
         </ScrollView>
 
         <View style={st.neck}>
-          <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} onCellPress={(s, f) => { tap(); playNote(tun[s] + f, bass); }} />
+          <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} />
         </View>
         <View style={st.row}>
-          <Hint style={{ flex: 1 }}>Scroll the neck sideways. Tap a note to hear it.</Hint>
+          <Hint style={{ flex: 1 }}>Scroll the neck sideways. Picking a shape scrolls to it.</Hint>
           <SmallButton accent title="▶  Play scale" onPress={playScale} />
         </View>
 

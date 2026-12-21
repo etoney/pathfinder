@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Circle as SvgCircle, Path, Rect } from 'react-native-svg';
-import { playChord, playLoop, playNote, type Loop } from '../audio/sound';
+import { playChord, playLoop, type Loop } from '../audio/sound';
 import { chartPDF, pdfFileName } from '../pdf/chartPdf';
 import { sharePdf } from '../pdf/share';
 import { ChordChart } from '../components/ChordChart';
+import { PlayIcon } from '../components/PlayIcon';
 import { Fretboard, type NeckDot } from '../components/Fretboard';
 import { KeySheet } from '../components/KeySheet';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -186,6 +187,11 @@ export default function Progressions() {
               <Text style={st.found}>{found ? found.name : 'Tap the neck'}</Text>
               <Hint>{found ? (found.single ? 'Add more notes to make a chord.' : 'Tap + Add to put this exact shape in the progression.') : 'Pick one note per string. The chord name shows here.'}</Hint>
             </View>
+            {foundPos.length ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Play the tapped notes" onPress={() => { tap(); playChord(foundPos.map(([s, f]) => tun[s] + f), bass); }} style={st.playBtn}>
+                <PlayIcon size={26} />
+              </Pressable>
+            ) : null}
             {found && !found.single && found.name !== '?' ? <SmallButton accent title="+ Add" onPress={addFound} /> : null}
           </View>
           {foundPos.length ? <SmallButton title="Clear notes" onPress={() => setPicked(tun.map(() => -1))} /> : null}
@@ -197,7 +203,6 @@ export default function Progressions() {
             lefty={lefty}
             onCellPress={(s, f) => {
               tap();
-              if (pick[s] !== f) playNote(tun[s] + f, bass);
               setPicked(pick.map((x, i) => (i === s ? (x === f ? -1 : f) : x)));
             }}
           />
@@ -278,6 +283,7 @@ const st = StyleSheet.create({
   remove: { position: 'absolute', top: -8, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: '#0a1534', borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   summary: { textAlign: 'center', fontFamily: fonts.bodySemi, fontSize: 16, color: colors.text },
   summaryNum: { textAlign: 'center', fontFamily: fonts.label, fontSize: 12, color: colors.muted, marginTop: -8 },
+  playBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   foundRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   found: { fontFamily: fonts.bodySemi, fontSize: 24, color: colors.text },
   neck: { borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)', paddingVertical: 6, overflow: 'hidden' },
