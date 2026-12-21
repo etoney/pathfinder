@@ -1,0 +1,117 @@
+import {
+  ALL_DICT_ENTRIES, DICT, INSTRUMENTS, STANDARD_GUITAR, buildEntry, builderOptions, defaultVoicing, dictChord, keyTheory,
+  nameChord, scalePositions, shapeString, spellTone, voicings,
+} from '..';
+
+const C = 0, D = 2, E = 4, G = 7, A = 9, B = 11;
+
+describe('key theory', () => {
+  it('builds the chords of A minor with roman numerals', () => {
+    const k = keyTheory(A, 5, 0);
+    expect(k.chords.map((c) => c.name)).toEqual(['Am', 'Bdim', 'C', 'Dm', 'Em', 'F', 'G']);
+    expect(k.chords.map((c) => c.num)).toEqual(['i', 'ii°', 'bIII', 'iv', 'v', 'bVI', 'bVII']);
+  });
+
+  it('builds diatonic 7ths and 9ths in C major', () => {
+    expect(keyTheory(C, 0, 1).chords.map((c) => c.name)).toEqual(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7b5']);
+    expect(keyTheory(C, 0, 2).chords[4].name).toBe('G9');
+  });
+
+  it('offers chords borrowed from the parallel key', () => {
+    const k = keyTheory(C, 0, 0);
+    expect(k.parallelName).toBe('C minor');
+    expect(k.borrowed.map((c) => c.name)).toEqual(['Cm', 'Ddim', 'Eb', 'Fm', 'Gm', 'Ab', 'Bb']);
+  });
+
+  it('writes flat keys with flats', () => {
+    expect(keyTheory(5, 0, 0).chords.map((c) => c.name)).toContain('Bb');
+  });
+});
+
+describe('chord shapes', () => {
+  const tun = STANDARD_GUITAR;
+  it('knows the chord-book shapes (Bdim = x2343x)', () => {
+    const bdim = keyTheory(C, 0, 0).chords[6];
+    expect(shapeString(defaultVoicing(tun, bdim, false)!.pos, 6)).toBe('x2343x');
+  });
+
+  it('puts the open shapes first', () => {
+    const k = keyTheory(C, 0, 0);
+    const first = (i: number) => shapeString(voicings(tun, k.chords[i], 'All')[0].pos, 6);
+    expect(first(0)).toBe('x32010'); // C
+    expect(first(1)).toBe('xx0231'); // Dm
+    expect(first(4)).toBe('320003'); // G
+    expect(first(5)).toBe('x02210'); // Am
+  });
+
+  it('finds the five CAGED forms', () => {
+    const c = keyTheory(C, 0, 0).chords[0];
+    const forms = voicings(tun, c, 'CAGED').map((v) => v.info.split(' ')[0]);
+    expect(forms.sort()).toEqual(['A', 'C', 'D', 'E', 'G']);
+  });
+
+  it('has a playable shape for every dictionary chord in every key', () => {
+    for (const e of ALL_DICT_ENTRIES) for (let r = 0; r < 12; r++) {
+      expect(voicings(tun, dictChord(r, e), 'All').length).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives bass players arpeggio shapes', () => {
+    const am = keyTheory(A, 5, 0).chords[0];
+    expect(defaultVoicing(INSTRUMENTS.b4.tunings[0].midi, am, true)).not.toBeNull();
+  });
+});
+
+describe('chord dictionary', () => {
+  it('has 68 chord types', () => {
+    expect(DICT.reduce((n, f) => n + f[1].length, 0)).toBe(68);
+  });
+
+  it('spells chord tones from their degree', () => {
+    expect(spellTone('C', 3, [0, 3, 7])).toBe('Eb');
+    const cdim7 = dictChord(C, ALL_DICT_ENTRIES.find((e) => e[0] === 'dim7')!);
+    expect(cdim7.spelled).toEqual(['C', 'Eb', 'Gb', 'Bbb']);
+    expect(cdim7.formula).toBe('1  b3  b5  bb7');
+  });
+
+  it('names slash chords', () => {
+    const c = dictChord(C, ALL_DICT_ENTRIES.find((e) => e[0] === '')!, E);
+    expect(c.name).toBe('C/E');
+  });
+
+  it('builder only offers valid options and names from the dictionary', () => {
+    expect(builderOptions(6, 'None').s7).toEqual(['None', '7']);
+    expect(buildEntry(0, '7', '9', '#11')[0]).toBe('9#11');
+    expect(buildEntry(1, '7', 'None', 'b9')[0]).toBe('m7b9');
+    expect(buildEntry(0, '7', 'None', 'alt')[0]).toBe('7alt');
+  });
+});
+
+describe('neck chord namer', () => {
+  it('names chords from the notes tapped, lowest first', () => {
+    expect(nameChord([A, E, A, C, E], false)!.name).toBe('Am');
+    expect(nameChord([E, G, C], false)!.name).toBe('C/E');
+    expect(nameChord([G, B, D, 5], false)!.name).toBe('G7');
+    expect(nameChord([D], false)!.single).toBe(true);
+  });
+});
+
+describe('scale positions', () => {
+  it('puts every CAGED shape at its lowest playable spot (C major C shape = frets 0-3)', () => {
+    const p = scalePositions(C, 0, STANDARD_GUITAR, 'g6', 0);
+    const cShape = p.find((x) => x.title === 'C shape')!;
+    expect([cShape.lo, cShape.hi]).toEqual([0, 3]);
+    const caged = p.filter((x) => x.kind === 'caged').map((x) => x.lo);
+    expect(caged).toEqual([...caged].sort((a, b) => a - b));
+  });
+
+  it('gives seven 3-notes-per-string patterns for a 7-note scale and five boxes for a pentatonic', () => {
+    expect(scalePositions(A, 5, STANDARD_GUITAR, 'g6', 0).filter((x) => x.kind === 'nps')).toHaveLength(7);
+    expect(scalePositions(A, 10, STANDARD_GUITAR, 'g6', 0).filter((x) => x.kind === 'nps')).toHaveLength(5);
+  });
+
+  it('skips CAGED on bass', () => {
+    expect(scalePositions(A, 5, INSTRUMENTS.b4.tunings[0].midi, 'b4', 0).some((x) => x.kind === 'caged')).toBe(false);
+  });
+});
+
