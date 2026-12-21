@@ -1,0 +1,18 @@
+name: TestFlight crash reports
+
+# Prints the crash logs that TestFlight testers sent as feedback, so crashes can be traced.
+# Read-only use of the same App Store Connect key as the TestFlight workflow.
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyjwt cryptography
+      - run: python3 tool/fetch_crashes.py
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
