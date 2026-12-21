@@ -14,6 +14,8 @@ import { Hint, Label, Panel, Segmented, SmallButton } from '../ui/kit';
 import { OptionField } from '../ui/OptionField';
 import { colors, fonts, glow } from '../ui/theme';
 
+const ROOTS = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B'];
+
 export default function Chords() {
   const app = useApp();
   const { theory, tun, lefty, bass, chordLevel, chordDisplay, focusChord, setFocusChord, set, tap } = app;
@@ -105,14 +107,7 @@ export default function Chords() {
         ) : (
           <Panel style={{ gap: 8 }}>
             <View style={st.row}>
-              <View style={st.rootField}>
-                <Label>Root</Label>
-                <View style={st.stepper}>
-                  <Text style={[st.value, { flex: 1 }]}>{dict.name.match(/^[A-G][#b]?/)?.[0]}</Text>
-                  <Pressable accessibilityLabel="Root down" onPress={() => { tap(); setDRoot((dRoot + 11) % 12); }} style={st.step}><Text style={st.stepText}>−</Text></Pressable>
-                  <Pressable accessibilityLabel="Root up" onPress={() => { tap(); setDRoot((dRoot + 1) % 12); }} style={st.step}><Text style={st.stepText}>+</Text></Pressable>
-                </View>
-              </View>
+              <OptionField label="Root" value={ROOTS[dRoot]} options={ROOTS} onChange={(r) => { tap(); setDRoot(ROOTS.indexOf(r)); }} />
               <OptionField label="Quality" value={BUILDER_QUALITIES[q][0]} options={BUILDER_QUALITIES.map((x) => x[0])} onChange={(v2) => { setQ(BUILDER_QUALITIES.findIndex((x) => x[0] === v2)); setS7('None'); setEx('None'); setAl('None'); }} />
             </View>
             <View style={st.row}>
@@ -193,10 +188,6 @@ export default function Chords() {
 const st = StyleSheet.create({
   page: { padding: 16, gap: 12, paddingBottom: 32 },
   row: { flexDirection: 'row', gap: 8 },
-  rootField: { width: 132, backgroundColor: colors.panel, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, gap: 2 },
-  stepper: { flexDirection: 'row', alignItems: 'center' },
-  step: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontSize: 22, color: colors.text },
   value: { fontFamily: fonts.bodyMedium, fontSize: 17, color: colors.neonSoft },
   main: { alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, ...glow(colors.neonDeep, 14, 0.25) },
   mainHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

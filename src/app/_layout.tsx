@@ -6,7 +6,7 @@ import { Tabs, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LaunchScreen } from '../components/LaunchScreen';
 import { TabBar } from '../components/TabBar';
@@ -18,6 +18,17 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 installCrashLog();
 
 /** Shown instead of closing the app when a screen throws; the error is also saved for Settings. */
+/**
+ * Fade-through between pages: the old page fades out first, then the new one fades in
+ * while settling from 96% to full size.
+ */
+const fadeThrough = ({ current }: { current: { progress: Animated.AnimatedInterpolation<number> } }) => ({
+  sceneStyle: {
+    opacity: current.progress.interpolate({ inputRange: [-1, -0.45, 0, 0.45, 1], outputRange: [0, 0, 1, 0, 0] }),
+    transform: [{ scale: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.96, 1, 0.96] }) }],
+  },
+});
+
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => { saveError(error, false); }, [error]);
   return (
@@ -53,7 +64,13 @@ export default function RootLayout() {
           <Tabs
             backBehavior="history"
             tabBar={(props) => <TabBar {...props} />}
-            screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+            screenOptions={{
+              headerShown: false,
+              sceneStyle: { backgroundColor: colors.bg },
+              animation: 'fade',
+              transitionSpec: { animation: 'timing', config: { duration: 320, easing: Easing.out(Easing.cubic) } },
+              sceneStyleInterpolator: fadeThrough,
+            }}
           >
             <Tabs.Screen name="index" />
             <Tabs.Screen name="scales" />
