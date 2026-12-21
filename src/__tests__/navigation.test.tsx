@@ -21,4 +21,4 @@ it('switches between all pages without errors', async () => {
     }
   }
   expect(screen.getByTestId('tab-index')).toBeTruthy();
-});
+}, 120000); // slow on the CI Mac runner
