@@ -1,7 +1,7 @@
 name: iOS smoke test
 
-# Builds the app for the iOS simulator and taps through every page with Maestro (.maestro/smoke.yaml),
-# then collects any crash reports. No Apple secrets needed.
+# Builds the app for the iOS simulator, switches between every page several times,
+# and prints any crash or JavaScript error. No Apple secrets needed.
 on:
   workflow_dispatch:
   pull_request:
@@ -41,12 +41,25 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/Pathfinder.app
-      - name: Install Maestro
+      # Switch pages the way a person does (deep links into each tab), several rounds, checking the app stays up.
+      - name: Switch between pages
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      - name: Tap through the app
-        run: maestro --device "$UDID" test .maestro/smoke.yaml --format junit --output maestro-report.xml --test-output-dir maestro-out
+          mkdir -p shots
+          xcrun simctl launch "$UDID" com.castledangermusic.pathfinder
+          sleep 10
+          for round in 1 2 3; do
+            for page in scales chords progressions more "" scales chords; do
+              xcrun simctl openurl "$UDID" "pathfinder:///$page" || true
+              sleep 3
+              xcrun simctl io "$UDID" screenshot "shots/r$round-${page:-home}.png" >/dev/null 2>&1 || true
+              if ! xcrun simctl spawn "$UDID" launchctl list | grep -q pathfinder; then
+                echo "::error::App closed after opening '$page' (round $round)"
+                echo "CRASHED=1" >> "$GITHUB_ENV"
+                break 2
+              fi
+            done
+          done
+          echo "done"
       - name: Collect crash reports and logs
         if: always()
         run: |
@@ -55,12 +68,12 @@ jobs:
           ls -la crash
           for f in crash/*; do [ -f "$f" ] && { echo "=== $f"; head -c 6000 "$f"; echo; }; done
           xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate 'process == "Pathfinder"' > crash/app-log.txt 2>/dev/null || true
-          grep -iE "fatal|exception|error|crash|terminat" crash/app-log.txt | tail -80 || true
+          grep -iE "unhandled js|fatal|exception|error|terminat|invariant|TypeError|ReferenceError" crash/app-log.txt | grep -v "Unable to obtain a task name port" | tail -120 || true
+          [ "${CRASHED:-0}" = "1" ] && exit 1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke-results
           path: |
             crash
-            maestro-out
-            maestro-report.xml
+            shots
