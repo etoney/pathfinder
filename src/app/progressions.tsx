@@ -1,17 +1,22 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import Svg, { Circle as SvgCircle, Path, Rect } from 'react-native-svg';
+import { playChord, playLoop, playNote, type Loop } from '../audio/sound';
+import { chartPDF, pdfFileName } from '../pdf/chartPdf';
+import { sharePdf } from '../pdf/share';
 import { ChordChart } from '../components/ChordChart';
 import { Fretboard, type NeckDot } from '../components/Fretboard';
 import { KeySheet } from '../components/KeySheet';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
-import { SCALES, customNumeral, defaultVoicing, mod12, nameChord, noteName, type Chord, type FretPos } from '../theory';
+import { INSTRUMENTS, SCALES, customNumeral, defaultVoicing, mod12, nameChord, noteName, type Chord, type FretPos } from '../theory';
 import { Hint, Label, Panel, SmallButton } from '../ui/kit';
 import { colors, fonts, glow } from '../ui/theme';
 
 export default function Progressions() {
   const app = useApp();
-  const { theory, tun, lefty, bass, root, scale, bpm, title, progression, set, tap } = app;
+  const { theory, tun, lefty, bass, root, scale, bpm, title, progression, set, tap, inst, tuning } = app;
   const [keyOpen, setKeyOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   /** Neck finder: one fret per string, -1 = not played. Adding a chord does NOT clear it. */
@@ -25,6 +30,76 @@ export default function Progressions() {
   const foundPos: FretPos[] = pick.map((f, s) => [s, f] as FretPos).filter((p) => p[1] >= 0);
 
   const dots: NeckDot[] = foundPos.map(([s, f]) => ({ string: s, fret: f, label: noteName(tun[s] + f, theory.flats), kind: 'picked' }));
+  /* ---- playback: the whole loop is one audio file, the play head drives the highlighted bar ---- */
+  const loopRef = useRef<Loop | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [curBar, setCurBar] = useState(-1);
+  const [note, setNote] = useState('');
+  const barsMidi = useMemo(
+    () => progression.map((p) => p.pos.filter((x) => x[0] < tun.length).map(([s, f]) => tun[s] + f)),
+    [progression, tun],
+  );
+  const stop = useCallback(() => {
+    loopRef.current?.stop();
+    loopRef.current = null;
+    setPlaying(false);
+    setCurBar(-1);
+  }, []);
+  useEffect(() => {
+    if (!playing) return;
+    loopRef.current?.stop();
+    loopRef.current = playLoop(barsMidi, bpm, bass);
+    if (!loopRef.current) return;
+    const id = setInterval(() => setCurBar(loopRef.current ? loopRef.current.bar() : -1), 80);
+    return () => clearInterval(id);
+  }, [playing, barsMidi, bpm, bass]);
+  /* Stop when leaving the page. */
+  useFocusEffect(useCallback(() => () => stop(), [stop]));
+  const togglePlay = () => {
+    tap();
+    if (playing) { stop(); return; }
+    if (!progression.length) { setNote('Add a chord first.'); return; }
+    setNote('');
+    setSelected(null);
+    setPlaying(true);
+  };
+  const share = async () => {
+    if (!progression.length) { setNote('Add a chord first.'); return; }
+    tap();
+    const sc = SCALES[scale];
+    const keySet = new Set([...SCALES[sc.harmony].steps, ...sc.steps].map((x) => mod12(root + x)));
+    const items = progression.map((p) => ({
+      name: p.name,
+      num: p.num,
+      out: [...new Set(p.ints.map((i) => mod12(p.root + i)))].filter((pc) => !keySet.has(pc)).map((pc) => noteName(pc, theory.flats)),
+      pos: p.pos.filter((x) => x[0] < tun.length),
+      rootPc: p.root,
+    }));
+    const ttl = title.trim() || 'My progression';
+    const I = INSTRUMENTS[inst];
+    try {
+      const bytes = chartPDF({
+        title: ttl,
+        items,
+        tun,
+        bass,
+        keyName: noteName(root, theory.flats) + ' ' + sc.name,
+        bpm,
+        inst: I.name + ' · ' + (I.tunings[tuning] ?? I.tunings[0]).name,
+        scaleNotes: sc.steps.map((x) => noteName(root + x, theory.flats)),
+      });
+      const how = await sharePdf(bytes, pdfFileName(ttl), ttl + ' chord chart');
+      setNote(how === 'unavailable' ? 'Sharing is not available on this device.' : how === 'downloaded' ? 'PDF downloaded.' : '');
+    } catch {
+      setNote('Could not make the PDF.');
+    }
+  };
+  const playC = (c: Chord) => {
+    tap();
+    const v = defaultVoicing(tun, c, bass);
+    playChord(v ? v.pos.map(([s, f]) => tun[s] + f) : c.ints.map((i) => 48 + c.pc + i), bass);
+  };
+
   const insertAt = selected ? progression.findIndex((p) => p.id === selected) + 1 : undefined;
 
   const addChord = (c: Chord) => {
@@ -73,13 +148,13 @@ export default function Progressions() {
           <Hint>Empty. Name a chord on the neck below, or add one from the key.</Hint>
         ) : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10, paddingBottom: 10, paddingHorizontal: 6 }}>
               {progression.map((p) => (
-                <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.name}, select`} onPress={() => setSelected(selected === p.id ? null : p.id)} style={[st.slot, selected === p.id && st.slotOn]}>
+                <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.name}, select`} onPress={() => setSelected(selected === p.id ? null : p.id)} style={[st.slot, selected === p.id && st.slotOn, playing && progression[curBar]?.id === p.id && st.slotPlaying]}>
                   <Text style={st.slotName}>{p.name}</Text>
                   <Text style={st.slotNum}>{p.num}</Text>
                   <ChordChart pos={p.pos.filter((x) => x[0] < tun.length)} tun={tun} rootPc={p.root} lefty={lefty} bass={bass} />
-                  <Pressable accessibilityLabel={`Remove ${p.name}`} onPress={() => { tap(); app.removeFromProgression(p.id); if (selected === p.id) setSelected(null); }} style={st.remove}>
+                  <Pressable accessibilityLabel={`Remove ${p.name}`} onPress={() => { tap(); if (progression.length === 1) stop(); app.removeFromProgression(p.id); if (selected === p.id) setSelected(null); }} style={st.remove}>
                     <Text style={{ color: colors.text, fontSize: 12 }}>✕</Text>
                   </Pressable>
                 </Pressable>
@@ -95,9 +170,14 @@ export default function Progressions() {
               </View>
             ) : null}
             {selected ? <Hint>New chords go in after the selected one.</Hint> : null}
-            <SmallButton title="Clear progression" onPress={() => { tap(); app.clearProgression(); setSelected(null); }} />
           </>
         )}
+        <View style={st.toolbar}>
+          <ToolButton label={playing ? 'Stop' : 'Play'} accent onPress={togglePlay} icon={playing ? 'stop' : 'play'} />
+          <ToolButton label="Share PDF" onPress={share} icon="share" />
+          <ToolButton label="Clear" onPress={() => { tap(); stop(); app.clearProgression(); setSelected(null); }} icon="clear" />
+        </View>
+        {note ? <Hint style={{ textAlign: 'center' }}>{note}</Hint> : null}
 
         <Label>Name a chord on the neck</Label>
         <Panel style={{ gap: 8 }}>
@@ -117,6 +197,7 @@ export default function Progressions() {
             lefty={lefty}
             onCellPress={(s, f) => {
               tap();
+              if (pick[s] !== f) playNote(tun[s] + f, bass);
               setPicked(pick.map((x, i) => (i === s ? (x === f ? -1 : f) : x)));
             }}
           />
@@ -125,24 +206,60 @@ export default function Progressions() {
         <Label>Add from the key</Label>
         <View style={st.chips}>
           {theory.chords.map((c, i) => (
-            <Pressable key={'k' + i} accessibilityRole="button" accessibilityLabel={`Add ${c.name}`} onPress={() => addChord(c)} style={st.chip}>
-              <Text style={st.chipName}>{c.name}</Text>
-              <Text style={st.chipNum}>{c.num}  + Add</Text>
-            </Pressable>
+            <ChordChip key={'k' + i} name={c.name} num={c.num ?? ''} onPlay={() => playC(c)} onAdd={() => addChord(c)} />
           ))}
         </View>
         <Label>Borrowed from {theory.parallelName}</Label>
         <View style={st.chips}>
           {theory.borrowed.map((c, i) => (
-            <Pressable key={'b' + i} accessibilityRole="button" accessibilityLabel={`Add ${c.name}`} onPress={() => addChord(c)} style={st.chip}>
-              <Text style={st.chipName}>{c.name}</Text>
-              <Text style={st.chipNum}>{c.num}  + Add</Text>
-            </Pressable>
+            <ChordChip key={'b' + i} name={c.name} num={c.num ?? ''} onPlay={() => playC(c)} onAdd={() => addChord(c)} />
           ))}
         </View>
       </ScrollView>
       <KeySheet visible={keyOpen} onClose={() => setKeyOpen(false)} />
     </View>
+  );
+}
+
+function ChordChip({ name, num, onPlay, onAdd }: { name: string; num: string; onPlay: () => void; onAdd: () => void }) {
+  return (
+    <View style={st.chip}>
+      <View style={st.chipHead}>
+        <Text style={st.chipName}>{name}</Text>
+        <Text style={st.chipNum}>{num}</Text>
+      </View>
+      <View style={st.chipFoot}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Play ${name}`} onPress={onPlay} style={st.chipBtn}>
+          <Icon kind="play" size={16} color={colors.neonSoft} />
+        </Pressable>
+        <View style={st.chipSep} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name}`} onPress={onAdd} style={st.chipBtn}>
+          <Text style={st.chipAdd}>+ Add</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+type IconKind = 'play' | 'stop' | 'share' | 'clear';
+function Icon({ kind, size = 22, color }: { kind: IconKind; size?: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      {kind === 'play' ? (<><SvgCircle cx={12} cy={12} r={9} /><Path d="M10 8.5v7l6-3.5z" fill={color} /></>) : null}
+      {kind === 'stop' ? (<><SvgCircle cx={12} cy={12} r={9} /><Rect x={9} y={9} width={6} height={6} fill={color} /></>) : null}
+      {kind === 'share' ? <Path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7" /> : null}
+      {kind === 'clear' ? <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /> : null}
+    </Svg>
+  );
+}
+
+function ToolButton({ label, icon, onPress, accent }: { label: string; icon: IconKind; onPress: () => void; accent?: boolean }) {
+  const color = accent ? '#ffffff' : colors.neonSoft;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [st.tool, accent && st.toolAccent, pressed && { opacity: 0.7 }]}>
+      <Icon kind={icon} color={color} />
+      <Text style={[st.toolText, { color }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -165,7 +282,17 @@ const st = StyleSheet.create({
   found: { fontFamily: fonts.bodySemi, fontSize: 24, color: colors.text },
   neck: { borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)', paddingVertical: 6, overflow: 'hidden' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minWidth: 76, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center' },
+  chip: { minWidth: 96, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, overflow: 'hidden' },
+  chipHead: { alignItems: 'center', paddingTop: 8, paddingBottom: 6, paddingHorizontal: 10 },
+  chipFoot: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border },
+  chipBtn: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  chipSep: { width: 1, backgroundColor: colors.border },
+  chipAdd: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.neonSoft },
+  toolbar: { flexDirection: 'row', gap: 8 },
+  tool: { flex: 1, minHeight: 60, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  toolAccent: { backgroundColor: 'rgba(29,78,216,0.6)', borderColor: 'rgba(147,197,253,0.6)', ...glow(colors.neon, 12, 0.6) },
+  toolText: { fontFamily: fonts.label, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
+  slotPlaying: { borderColor: '#22d3ee', ...glow('#22d3ee', 14, 0.8) },
   chipName: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.text },
   chipNum: { fontFamily: fonts.label, fontSize: 11, color: colors.neonSoft },
 });

@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ChordCard } from '../components/ChordCard';
 import { ChordChart } from '../components/ChordChart';
+import { PlayIcon } from '../components/PlayIcon';
+import { playChord } from '../audio/sound';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
 import {
@@ -52,6 +54,10 @@ export default function Chords() {
     tap();
     app.addToProgression({ name: c.name, num: c.num ?? '', root: c.pc, ints: c.ints, pos });
   };
+  const play = (pos: Voicing['pos'] | null | undefined, c: Chord) => {
+    tap();
+    playChord(pos && pos.length ? pos.map(([s, f]) => tun[s] + f) : c.ints.map((i) => 48 + c.pc + i), bass);
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -82,6 +88,7 @@ export default function Chords() {
                     selected={i === focusChord}
                     onPress={() => { tap(); setFocusChord(i); }}
                     onAdd={dv ? () => add(c, dv.pos) : undefined}
+                    onPlay={() => play(dv?.pos, c)}
                   />
                 );
               })}
@@ -123,6 +130,9 @@ export default function Chords() {
             <View style={st.mainHead}>
               <Text style={st.big}>{chord.name}</Text>
               {chord.num ? <Text style={st.num}>{chord.num}</Text> : null}
+              <Pressable accessibilityRole="button" accessibilityLabel={`Play ${chord.name}`} onPress={() => play(v?.pos, chord)} style={st.playBtn}>
+                <PlayIcon size={26} />
+              </Pressable>
             </View>
             <Text style={st.notes}>{notes.join('  ')}</Text>
             {!bass ? (
@@ -169,6 +179,7 @@ export default function Chords() {
                   selected={i === shapeIdx}
                   onPress={() => { tap(); setShapeIdx(i); }}
                   onAdd={() => add(chord, x.pos)}
+                  onPlay={() => play(x.pos, chord)}
                 />
               ))}
             </View>
@@ -188,7 +199,8 @@ const st = StyleSheet.create({
   stepText: { fontSize: 22, color: colors.text },
   value: { fontFamily: fonts.bodyMedium, fontSize: 17, color: colors.neonSoft },
   main: { alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, ...glow(colors.neonDeep, 14, 0.25) },
-  mainHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  mainHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  playBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
   big: { fontFamily: fonts.bodySemi, fontSize: 30, color: colors.text },
   num: { fontFamily: fonts.label, fontSize: 15, color: colors.muted },
   notes: { fontFamily: fonts.label, fontSize: 15, letterSpacing: 3, color: colors.textSoft },

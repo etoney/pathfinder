@@ -15,7 +15,8 @@ export interface ScalePosition {
 }
 
 const SHAPES: [string, number, number, string][] = [
-  ['C', 4, 7, '#d8342c'], ['A', 6, 10, '#e09a2b'], ['G', 9, 12, '#8fae4a'], ['E', -1, 2, '#4f86b8'], ['D', 1, 5, '#9a5fb0'],
+  /* Neon palette (cyan, electric blue, violet, magenta, silver) so the shapes fit the Castle Danger look. */
+  ['C', 4, 7, '#22d3ee'], ['A', 6, 10, '#3b82f6'], ['G', 9, 12, '#a855f7'], ['E', -1, 2, '#e879f9'], ['D', 1, 5, '#cbd5e1'],
 ];
 
 /**

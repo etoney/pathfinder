@@ -117,12 +117,12 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
             const r = k === 'ghost' ? 9 : 13;
             const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'faint' ? '#070c1c' : '#060a18';
             const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
-            const ringW = d.ring ? 3 : k === 'picked' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
+            const ringW = d.ring ? 2.5 : k === 'picked' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
             const text = k === 'root' || k === 'picked' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
             const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : null;
             return (
               <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
-                {glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
+                {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
                 <Circle cx={cx} cy={cy} r={r} fill={fill} stroke={ring} strokeWidth={ringW} />
                 <SvgText x={cx} y={cy + 4} fontSize={k === 'ghost' ? 9 : 11} fontFamily={fonts.labelBold} fill={text} textAnchor="middle">
                   {d.label}

@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { shapeString, type FretPos } from '../theory';
 import { colors, fonts, glow } from '../ui/theme';
 import { ChordChart } from './ChordChart';
+import { PlayIcon } from './PlayIcon';
 
 /** Small chord chart card: name + numeral, chart, shape shorthand, and an "+ Add" footer. */
-export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, selected, onPress, onAdd }: {
+export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, selected, onPress, onAdd, onPlay }: {
   name: string;
   num?: string;
   pos: FretPos[] | null;
@@ -17,6 +18,7 @@ export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, sel
   selected?: boolean;
   onPress?: () => void;
   onAdd?: () => void;
+  onPlay?: () => void;
 }) {
   return (
     <View style={[st.card, selected && st.on]}>
@@ -28,10 +30,20 @@ export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, sel
         {pos ? <ChordChart pos={pos} tun={tun} rootPc={rootPc} flats={flats} lefty={lefty} bass={bass} /> : <Text style={st.none}>No shape</Text>}
         {pos ? <Text style={st.shape}>{shapeString(pos, tun.length)}</Text> : null}
       </Pressable>
-      {onAdd ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to progression`} onPress={onAdd} style={st.add}>
-          <Text style={st.addText}>+ Add</Text>
-        </Pressable>
+      {onAdd || onPlay ? (
+        <View style={st.foot}>
+          {onPlay ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Play ${name}`} onPress={onPlay} style={st.add}>
+              <PlayIcon />
+            </Pressable>
+          ) : null}
+          {onPlay && onAdd ? <View style={st.sep} /> : null}
+          {onAdd ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to progression`} onPress={onAdd} style={st.add}>
+              <Text style={st.addText}>+ Add</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -45,6 +57,8 @@ const st = StyleSheet.create({
   num: { fontFamily: fonts.label, fontSize: 11, color: colors.muted },
   shape: { fontFamily: fonts.label, fontSize: 11, color: colors.dim, letterSpacing: 1 },
   none: { fontFamily: fonts.body, fontSize: 12, color: colors.dim, paddingVertical: 30 },
-  add: { borderTopWidth: 1, borderTopColor: colors.border, alignItems: 'center', justifyContent: 'center', minHeight: 36 },
+  foot: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border },
+  sep: { width: 1, backgroundColor: colors.border },
+  add: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36 },
   addText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.neonSoft },
 });

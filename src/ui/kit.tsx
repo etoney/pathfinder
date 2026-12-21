@@ -31,7 +31,7 @@ export function Pill({ title, on, onPress, dot, style }: { title: string; on?: b
       onPress={onPress}
       style={({ pressed }) => [s.pill, on && s.pillOn, pressed && s.pressed, style]}
     >
-      {dot ? <View style={[s.dot, { backgroundColor: dot }]} /> : null}
+      {dot ? <View style={[s.dot, { backgroundColor: dot, shadowColor: dot }]}><View style={s.dotCore} /></View> : null}
       <Text style={[s.pillText, on && { color: '#fff' }]}>{title}</Text>
     </Pressable>
   );
@@ -106,14 +106,20 @@ export const s = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#14171c',
+    backgroundColor: 'rgba(6,11,28,0.8)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   pillOn: { backgroundColor: 'rgba(37,99,235,0.28)', borderColor: '#3b82f6', ...glow(colors.neon, 14, 0.55) },
   pillText: { fontFamily: fonts.label, fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', color: colors.textSoft },
-  dot: { width: 9, height: 9, borderRadius: 4.5 },
+  dot: {
+    width: 11, height: 11, borderRadius: 5.5,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)',
+    alignItems: 'center', justifyContent: 'center',
+    shadowOpacity: 0.95, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 4,
+  },
+  dotCore: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.75)' },
   seg: { flexDirection: 'row', backgroundColor: 'rgba(6,11,28,0.8)', borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 3, gap: 3 },
   segItem: { flex: 1, minHeight: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: colors.neon, ...glow(colors.neon, 10, 0.7) },

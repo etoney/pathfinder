@@ -6,8 +6,9 @@ import { Fretboard, scaleDots } from '../components/Fretboard';
 import { KeySheet } from '../components/KeySheet';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
-import { SCALES, defaultVoicing, inPosition, keyTheory, noteName, scalePositions, type ScalePosition } from '../theory';
-import { Hint, Label, Panel, Pill } from '../ui/kit';
+import { playChord, playNote, playRun } from '../audio/sound';
+import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, scalePositions, type ScalePosition } from '../theory';
+import { Hint, Label, Panel, Pill, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
 
 export default function Scales() {
@@ -24,6 +25,20 @@ export default function Scales() {
     () => scaleDots({ tun, root, steps: sc.steps, flats: tri.flats, display: scaleDisplay, inPosition: (s, f) => inPosition(pos, s, f), position: pos ? { ring: pos.color } : null }),
     [tun, root, sc.steps, tri.flats, scaleDisplay, pos],
   );
+
+  const playScale = () => {
+    tap();
+    /* Lowest root on the neck (inside the chosen shape when there is one), up one octave. */
+    const lo = pos ? pos.lo : 0;
+    let low = Infinity;
+    tun.forEach((m, s) => { for (let f = lo; f <= lo + 4; f++) { const x = m + f; if (mod12(x - root) === 0 && x < low) low = x; } });
+    if (!isFinite(low)) low = tun[0] + mod12(root - tun[0]);
+    playRun([...sc.steps.map((x) => low + x), low + 12], bass);
+  };
+  const playChordC = (pos2: { pos: [number, number][] } | null, c: { pc: number; ints: number[] }) => {
+    tap();
+    playChord(pos2 ? pos2.pos.map(([s, f]) => tun[s] + f) : c.ints.map((i) => 48 + c.pc + i), bass);
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -52,9 +67,12 @@ export default function Scales() {
         </ScrollView>
 
         <View style={st.neck}>
-          <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} />
+          <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} onCellPress={(s, f) => { tap(); playNote(tun[s] + f, bass); }} />
         </View>
-        <Hint style={{ textAlign: 'center' }}>Scroll the neck sideways. Picking a shape scrolls to it.</Hint>
+        <View style={st.row}>
+          <Hint style={{ flex: 1 }}>Scroll the neck sideways. Tap a note to hear it.</Hint>
+          <SmallButton accent title="▶  Play scale" onPress={playScale} />
+        </View>
 
         <Label>Chords in this key</Label>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -73,6 +91,7 @@ export default function Scales() {
                 bass={bass}
                 onPress={() => { tap(); app.set({ chordLevel: 0 }); app.setFocusChord(i); router.navigate('/chords'); }}
                 onAdd={v ? () => { tap(); app.addToProgression({ name: c.name, num: c.num ?? '', root: c.pc, ints: c.ints, pos: v.pos }); } : undefined}
+                onPlay={() => playChordC(v, c)}
               />
             );
           })}
