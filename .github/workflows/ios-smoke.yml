@@ -1,0 +1,66 @@
+name: iOS smoke test
+
+# Builds the app for the iOS simulator and taps through every page with Maestro (.maestro/smoke.yaml),
+# then collects any crash reports. No Apple secrets needed.
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Xcode 27
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --clean --no-install && cd ios && pod install
+      - name: Build for the simulator (Release, like TestFlight)
+        run: |
+          xcodebuild build \
+            -workspace ios/Pathfinder.xcworkspace \
+            -scheme Pathfinder \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tail -40
+          ls build/Build/Products/Release-iphonesimulator/
+      - name: Boot a simulator and install
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/Pathfinder.app
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Tap through the app
+        run: maestro --device "$UDID" test .maestro/smoke.yaml --format junit --output maestro-report.xml --test-output-dir maestro-out
+      - name: Collect crash reports and logs
+        if: always()
+        run: |
+          mkdir -p crash
+          find ~/Library/Logs/DiagnosticReports -iname '*Pathfinder*' -exec cp {} crash/ \; 2>/dev/null || true
+          ls -la crash
+          for f in crash/*; do [ -f "$f" ] && { echo "=== $f"; head -c 6000 "$f"; echo; }; done
+          xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate 'process == "Pathfinder"' > crash/app-log.txt 2>/dev/null || true
+          grep -iE "fatal|exception|error|crash|terminat" crash/app-log.txt | tail -80 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-results
+          path: |
+            crash
+            maestro-out
+            maestro-report.xml

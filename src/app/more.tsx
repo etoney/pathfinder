@@ -1,16 +1,19 @@
 import Constants from 'expo-constants';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
+import { clearLastError, readLastError, type SavedError } from '../state/crashLog';
 import { INSTRUMENTS, INSTRUMENT_ORDER } from '../theory';
-import { Hint, Label, Panel, Pill, Segmented } from '../ui/kit';
+import { Hint, Label, Panel, Pill, Segmented, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
 
 export default function More() {
   const { inst, tuning, lefty, haptics, scaleDisplay, chordDisplay, set, tap } = useApp();
   const instrument = INSTRUMENTS[inst];
   const version = Constants.expoConfig?.version ?? '0.1.0';
+  const [lastError, setLastError] = useState<SavedError | null>(null);
+  useEffect(() => { readLastError().then(setLastError); }, []);
 
   return (
     <View style={{ flex: 1 }}>
@@ -66,6 +69,15 @@ export default function More() {
           <Switch value={haptics} onValueChange={(v) => set({ haptics: v })} trackColor={{ true: colors.neon, false: '#1e293b' }} />
         </Panel>
 
+        {lastError ? (
+          <Panel style={{ gap: 8, borderColor: 'rgba(248,113,113,0.6)' }}>
+            <Label style={{ color: '#fca5a5' }}>Last error</Label>
+            <Hint>Please send a screenshot of this to Castle Danger so it can be fixed.</Hint>
+            <Text selectable style={st.errText}>{lastError.message}{'\n'}{lastError.when} · {lastError.version}{lastError.fatal ? ' · closed the app' : ''}{'\n\n'}{lastError.stack}</Text>
+            <SmallButton title="Clear" onPress={() => { clearLastError(); setLastError(null); }} />
+          </Panel>
+        ) : null}
+
         <Panel style={{ gap: 12 }}>
           <Label>About</Label>
           <Image source={require('../../assets/images/wordmark.png')} style={st.wordmark} resizeMode="contain" accessibilityLabel="Castle Danger Music Company" />
@@ -93,5 +105,6 @@ const st = StyleSheet.create({
   wordmark: { width: '100%', height: 110 },
   appIcon: { width: 48, height: 48, borderRadius: 11 },
   link: { minHeight: 44, borderRadius: 10, backgroundColor: '#0d1f4d', borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  errText: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.textSoft },
   linkText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.text },
 });

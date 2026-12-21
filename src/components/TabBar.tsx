@@ -61,6 +61,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={LABELS[route.name]}
+            testID={`tab-${route.name}`}
             onPress={() => {
               const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!on && !e.defaultPrevented) navigation.navigate(route.name);

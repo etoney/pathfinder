@@ -21,7 +21,7 @@ export default function Scales() {
   const positions = useMemo(() => scalePositions(root, scale, tun, inst, tuning), [root, scale, tun, inst, tuning]);
   const pos: ScalePosition | null = positions.find((p) => p.id === posId) ?? null;
   const dots = useMemo(
-    () => scaleDots({ tun, root, steps: sc.steps, flats: tri.flats, display: scaleDisplay, inPosition: (s, f) => inPosition(pos, s, f) }),
+    () => scaleDots({ tun, root, steps: sc.steps, flats: tri.flats, display: scaleDisplay, inPosition: (s, f) => inPosition(pos, s, f), position: pos ? { ring: pos.color } : null }),
     [tun, root, sc.steps, tri.flats, scaleDisplay, pos],
   );
 
@@ -52,9 +52,9 @@ export default function Scales() {
         </ScrollView>
 
         <View style={st.neck}>
-          <Fretboard tun={tun} dots={dots} lefty={lefty} />
+          <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} />
         </View>
-        <Hint style={{ textAlign: 'center' }}>Scroll the neck sideways.</Hint>
+        <Hint style={{ textAlign: 'center' }}>Scroll the neck sideways. Picking a shape scrolls to it.</Hint>
 
         <Label>Chords in this key</Label>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

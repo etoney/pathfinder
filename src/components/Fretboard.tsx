@@ -1,15 +1,22 @@
 /** Horizontal neck on an ebony board that scrolls sideways. Highest string on top, like tab. */
-import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import Svg, { Circle, Defs, G, Line, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import Svg, { Circle, Defs, G, Image as SvgImage, Line, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FRETS, mod12, noteName, scaleIntervalLabel } from '../theory';
 import { colors, fonts } from '../ui/theme';
 
+/**
+ * root: chrome dot. note: neon-blue orb. faint: a scale note outside the chosen shape (dim, still labelled).
+ * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder (amber).
+ */
+export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'picked';
 export interface NeckDot {
   string: number;
   fret: number;
   label: string;
-  kind: 'root' | 'note' | 'ghost' | 'picked';
+  kind: DotKind;
+  /** Ring colour, e.g. the CAGED shape colour. */
+  ring?: string;
 }
 
 const FRET_W = 56;
@@ -18,13 +25,15 @@ const OPEN_W = 58;
 const TOP = 10;
 const INLAYS = [3, 5, 7, 9, 15, 17];
 
-export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS }: {
+export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusFret }: {
   tun: number[];
   dots: NeckDot[];
   lefty?: boolean;
   frets?: number;
   /** Called for any tap on the neck (open strings included). */
   onCellPress?: (string: number, fret: number) => void;
+  /** When this changes, the neck scrolls so this fret is in the middle of the view. */
+  focusFret?: number | null;
 }) {
   const n = tun.length;
   const width = OPEN_W + frets * FRET_W + 12;
@@ -42,62 +51,82 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS }: {
   const boardH = n * ROW_H - 8;
   const boardX = lefty ? 12 : OPEN_W;
   const boardW = frets * FRET_W;
+  const crest = Math.min(44, boardH - 8);
+
+  const scroller = useRef<ScrollViewInstance>(null);
+  const [viewW, setViewW] = useState(0);
+  useEffect(() => {
+    if (focusFret == null || !viewW) return;
+    const x = Math.max(0, Math.min(width - viewW, fretX(focusFret) - viewW / 2));
+    scroller.current?.scrollTo({ x, animated: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusFret, viewW, lefty, width]);
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentOffset={lefty ? { x: width, y: 0 } : undefined}>
+    <ScrollView
+      ref={scroller}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onLayout={(e) => setViewW(e.nativeEvent.layout.width)}
+    >
       <View>
         <Svg width={width} height={height}>
           <Defs>
-            <RadialGradient id="orb" cx="40%" cy="35%" r="65%">
-              <Stop offset="0" stopColor="#bfdcff" />
-              <Stop offset="0.45" stopColor="#3b82f6" />
-              <Stop offset="1" stopColor="#1e3a8a" />
+            <RadialGradient id="orb" cx="35%" cy="30%" r="70%">
+              <Stop offset="0" stopColor="#60a5fa" />
+              <Stop offset="0.7" stopColor="#1d4ed8" />
+              <Stop offset="1" stopColor="#1d4ed8" />
             </RadialGradient>
-            <RadialGradient id="chrome" cx="40%" cy="35%" r="65%">
+            <RadialGradient id="chrome" cx="40%" cy="25%" r="75%">
               <Stop offset="0" stopColor="#ffffff" />
-              <Stop offset="0.5" stopColor="#c9d3e3" />
-              <Stop offset="1" stopColor="#6b778c" />
-            </RadialGradient>
-            <RadialGradient id="picked" cx="40%" cy="35%" r="65%">
-              <Stop offset="0" stopColor="#e9d5ff" />
-              <Stop offset="0.5" stopColor="#8b5cf6" />
-              <Stop offset="1" stopColor="#4c1d95" />
+              <Stop offset="0.45" stopColor="#cbd5e1" />
+              <Stop offset="1" stopColor="#64748b" />
             </RadialGradient>
           </Defs>
           <Rect x={boardX} y={boardTop} width={boardW} height={boardH} fill={colors.ebony} stroke="rgba(96,165,250,0.35)" strokeWidth={1} />
           {INLAYS.filter((f) => f <= frets).map((f) => (
-            <Circle key={'in' + f} cx={fretX(f)} cy={boardTop + boardH / 2} r={5} fill="rgba(124,184,255,0.18)" />
+            <Circle key={'in' + f} cx={fretX(f)} cy={boardTop + boardH / 2} r={6} fill="rgba(124,184,255,0.18)" />
           ))}
           {12 <= frets ? (
-            <G>
-              <Circle cx={fretX(12)} cy={boardTop + boardH / 3} r={5} fill="rgba(124,184,255,0.22)" />
-              <Circle cx={fretX(12)} cy={boardTop + (2 * boardH) / 3} r={5} fill="rgba(124,184,255,0.22)" />
-            </G>
+            <SvgImage href={require('../../assets/images/crest.png')} x={fretX(12) - crest / 2} y={boardTop + boardH / 2 - crest / 2} width={crest} height={crest} opacity={0.85} />
           ) : null}
           {Array.from({ length: frets + 1 }, (_, f) => (
             <Line key={'w' + f} x1={wireX(f)} x2={wireX(f)} y1={boardTop} y2={boardTop + boardH} stroke={f === 0 ? '#e8eef8' : colors.fret} strokeWidth={f === 0 ? 5 : 1.5} />
           ))}
           {tun.map((_, s) => (
-            <Line key={'s' + s} x1={lefty ? 0 : 18} x2={lefty ? width - 18 : width} y1={rowY(s)} y2={rowY(s)} stroke={colors.string} strokeOpacity={0.55} strokeWidth={0.8 + (s < n / 2 ? 0.8 : 0)} />
+            <Line
+              key={'s' + s}
+              x1={lefty ? 0 : 18}
+              x2={lefty ? width - 18 : width}
+              y1={rowY(s)}
+              y2={rowY(s)}
+              stroke={colors.string}
+              strokeOpacity={0.6}
+              strokeWidth={Math.round((2.6 - (s / Math.max(1, n - 1)) * 1.5) * 10) / 10}
+            />
           ))}
-          {Array.from({ length: frets }, (_, i) => i + 1).filter((f) => f % 2 === 1 || f === 12).map((f) => (
-            <SvgText key={'fn' + f} x={fretX(f)} y={height - 6} fontSize={11} fill={colors.dim} textAnchor="middle" fontFamily={fonts.label}>{f}</SvgText>
+          {Array.from({ length: frets + 1 }, (_, f) => (
+            <SvgText key={'fn' + f} x={fretX(f)} y={height - 6} fontSize={11} fill={[3, 5, 7, 9, 12, 15, 17].includes(f) ? colors.textSoft : '#59606b'} textAnchor="middle" fontFamily={fonts.label}>
+              {String(f)}
+            </SvgText>
           ))}
           {dots.map((d) => {
             const cx = fretX(d.fret);
             const cy = rowY(d.string);
-            const ghost = d.kind === 'ghost';
-            const r = ghost ? 8 : 13;
-            const fill = d.kind === 'root' ? 'url(#chrome)' : d.kind === 'picked' ? 'url(#picked)' : ghost ? 'rgba(59,130,246,0.18)' : 'url(#orb)';
+            const k = d.kind;
+            const r = k === 'ghost' ? 9 : 13;
+            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'faint' ? '#070c1c' : '#060a18';
+            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
+            const ringW = d.ring ? 3 : k === 'picked' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
+            const text = k === 'root' || k === 'picked' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
+            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : null;
             return (
-              <G key={`d${d.string}:${d.fret}`}>
-                {!ghost ? <Circle cx={cx} cy={cy} r={r + 4} fill={d.kind === 'root' ? 'rgba(226,232,240,0.18)' : 'rgba(59,130,246,0.28)'} /> : null}
-                <Circle cx={cx} cy={cy} r={r} fill={fill} stroke={ghost ? 'rgba(96,165,250,0.4)' : 'rgba(255,255,255,0.35)'} strokeWidth={1} />
-                {!ghost ? (
-                  <SvgText x={cx} y={cy + 4} fontSize={11} fontFamily={fonts.labelBold} fill={d.kind === 'root' ? '#0b1530' : '#fff'} textAnchor="middle">
-                    {d.label}
-                  </SvgText>
-                ) : null}
+              <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
+                {glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
+                <Circle cx={cx} cy={cy} r={r} fill={fill} stroke={ring} strokeWidth={ringW} />
+                <SvgText x={cx} y={cy + 4} fontSize={k === 'ghost' ? 9 : 11} fontFamily={fonts.labelBold} fill={text} textAnchor="middle">
+                  {d.label}
+                </SvgText>
               </G>
             );
           })}
@@ -134,9 +163,11 @@ export function scaleDots(opts: {
   flats: boolean;
   display: 'notes' | 'intervals' | 'degrees';
   inPosition: (s: number, f: number) => boolean;
+  /** A shape is chosen: notes outside it go faint, notes inside get its ring colour. */
+  position?: { ring?: string } | null;
   frets?: number;
 }): NeckDot[] {
-  const { tun, root, steps, flats, display, inPosition } = opts;
+  const { tun, root, steps, flats, display, inPosition, position } = opts;
   const frets = opts.frets ?? FRETS;
   const out: NeckDot[] = [];
   tun.forEach((m, s) => {
@@ -144,10 +175,14 @@ export function scaleDots(opts: {
       const pc = mod12(m + f);
       const iv = mod12(pc - root);
       const deg = steps.indexOf(iv);
-      if (deg < 0) continue;
-      const on = inPosition(s, f);
+      if (deg < 0) {
+        /* with All notes the other notes show as small ghosts, like the prototype */
+        if (!position) out.push({ string: s, fret: f, label: noteName(pc, flats), kind: 'ghost' });
+        continue;
+      }
       const label = display === 'notes' ? noteName(pc, flats) : display === 'intervals' ? (iv === 0 ? 'R' : scaleIntervalLabel(iv, steps)) : String(deg + 1);
-      out.push({ string: s, fret: f, label, kind: !on ? 'ghost' : iv === 0 ? 'root' : 'note' });
+      if (!inPosition(s, f)) out.push({ string: s, fret: f, label, kind: 'faint' });
+      else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : 'note', ring: position?.ring });
     }
   });
   return out;
