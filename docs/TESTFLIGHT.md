@@ -26,7 +26,7 @@ Tempus Tuner. After that the archive, signing and upload steps are the same as T
    - `ASC_KEY_ID`: the Key ID
    - `ASC_ISSUER_ID`: the Issuer ID
    - `ASC_KEY_P8`: open the `.p8` file in TextEdit and paste everything, including the BEGIN/END lines
-4. **Run it.** GitHub ▸ **Actions ▸ TestFlight ▸ Run workflow**. About 15-20 minutes later the build appears in
+4. **Run it.** GitHub ▸ **Actions ▸ TestFlight ▸ Run workflow**. About 20-30 minutes later the build appears in
    App Store Connect ▸ TestFlight. After that it runs by itself on every push to `main`.
 5. **Testers.** App Store Connect ▸ your app ▸ **TestFlight ▸ Internal Testing ▸ +**, create a group, add your
    Apple ID. New builds then arrive in the TestFlight app automatically.
