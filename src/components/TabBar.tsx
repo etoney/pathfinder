@@ -1,3 +1,4 @@
+import type { BottomTabBarProps } from 'expo-router/tabs';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,13 +42,8 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
 
 const LABELS: Record<string, string> = { index: 'Home', scales: 'Scales', chords: 'Chords', progressions: 'Progressions', more: 'More' };
 
-interface TabBarProps {
-  state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { navigate: (name: string) => void; emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
-}
-
 /** Five-tab neon bar: active tab glows with an underline. */
-export function TabBar({ state, navigation }: TabBarProps) {
+export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[st.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
@@ -63,8 +59,8 @@ export function TabBar({ state, navigation }: TabBarProps) {
             accessibilityLabel={LABELS[route.name]}
             testID={`tab-${route.name}`}
             onPress={() => {
-              const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!on && !e.defaultPrevented) navigation.navigate(route.name);
+              const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!on && !e.defaultPrevented) navigateToTab(route.key);
             }}
             style={st.tab}
           >

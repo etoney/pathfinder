@@ -52,7 +52,7 @@ export default function RootLayout() {
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
           <Tabs
             backBehavior="history"
-            tabBar={(props) => <TabBar {...(props as unknown as React.ComponentProps<typeof TabBar>)} />}
+            tabBar={(props) => <TabBar {...props} />}
             screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
           >
             <Tabs.Screen name="index" />
