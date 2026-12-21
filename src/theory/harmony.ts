@@ -7,6 +7,9 @@ import type { Chord } from './types';
 const SUF: Record<string, string> = {
   '0,4,7': '', '0,3,7': 'm', '0,3,6': 'dim', '0,4,8': 'aug', '0,4,7,11': 'maj7', '0,4,7,10': '7', '0,3,7,10': 'm7',
   '0,3,7,11': 'm(maj7)', '0,3,6,10': 'm7b5', '0,3,6,9': 'dim7', '0,4,8,11': 'maj7#5', '0,4,8,10': '7#5',
+  /* Stacks that only exotic scales produce. */
+  '0,4,6': '(b5)', '0,2,6': 'sus2(b5)', '0,3,8': 'm(#5)', '0,5,8': 'sus4(#5)',
+  '0,2,6,9': '6sus2(b5)', '0,2,6,10': '7sus2(b5)', '0,2,7,9': '6sus2', '0,3,8,11': 'm(maj7)#5', '0,5,8,11': 'maj7sus4#5',
 };
 
 function dictSuffix(ints: number[]): string {
@@ -16,6 +19,9 @@ function dictSuffix(ints: number[]): string {
   const X: Record<string, string> = {
     '0,3,6,10,13': 'm7b5(b9)', '0,3,6,9,13': 'dim7(b9)', '0,4,7,11,15': 'maj7#9', '0,4,8,11,15': 'maj7#5#9',
     '0,3,6,11,13': 'dim(maj7)b9', '0,4,6,10,14': '9b5', '0,4,8,10,13': '7b9#5',
+    '0,3,7,9,13': 'm6(b9)', '0,4,6,10,13': '7b5(b9)', '0,2,6,9,13': '6sus2(b5,b9)', '0,3,6,11,14': 'dim(maj9)',
+    '0,3,8,11,14': 'm(maj9)#5', '0,5,8,11,14': 'maj9sus4#5', '0,2,6,10,13': '7sus2(b5,b9)', '0,4,6,11,13': 'maj7b5(b9)',
+    '0,2,7,9,13': '6sus2(b9)', '0,5,7,11,14': 'maj9sus4',
   };
   if (X[key]) return X[key];
   const b = SUF[ints.slice(0, 4).join(',')];

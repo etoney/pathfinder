@@ -23,6 +23,38 @@ export const SCALES: Scale[] = [
   { name: 'Major pentatonic', steps: [0, 2, 4, 7, 9], parentOffset: 0, harmony: 0 },
   { name: 'Minor pentatonic', steps: [0, 3, 5, 7, 10], parentOffset: 3, harmony: 5 },
   { name: 'Blues', steps: [0, 3, 5, 6, 7, 10], parentOffset: 3, harmony: 5 },
+  /* Exotic scales (Emil, 2026-12-21). 7-note ones harmonise themselves; 5-note ones use the mode that holds them. */
+  { name: 'Phrygian dominant (Spanish)', steps: [0, 1, 4, 5, 7, 8, 10], parentOffset: 8, harmony: 12 },
+  { name: 'Double harmonic (Arabic)', steps: [0, 1, 4, 5, 7, 8, 11], parentOffset: 0, harmony: 13 },
+  { name: 'Hungarian minor (Gypsy)', steps: [0, 2, 3, 6, 7, 8, 11], parentOffset: 3, harmony: 14 },
+  { name: 'Hungarian major', steps: [0, 3, 4, 6, 7, 9, 10], parentOffset: 0, harmony: 15 },
+  { name: 'Neapolitan minor', steps: [0, 1, 3, 5, 7, 8, 11], parentOffset: 8, harmony: 16 },
+  { name: 'Neapolitan major', steps: [0, 1, 3, 5, 7, 9, 11], parentOffset: 8, harmony: 17 },
+  { name: 'Persian', steps: [0, 1, 4, 5, 6, 8, 11], parentOffset: 8, harmony: 18 },
+  { name: 'Lydian dominant', steps: [0, 2, 4, 6, 7, 9, 10], parentOffset: 10, harmony: 19 },
+  { name: 'Altered (Super Locrian)', steps: [0, 1, 3, 4, 6, 8, 10], parentOffset: 1, harmony: 20 },
+  { name: 'Harmonic major', steps: [0, 2, 4, 5, 7, 8, 11], parentOffset: 0, harmony: 21 },
+  { name: 'Hirajoshi (Japanese)', steps: [0, 2, 3, 7, 8], parentOffset: 3, harmony: 5 },
+  { name: 'In Sen (Japanese)', steps: [0, 1, 5, 7, 10], parentOffset: 8, harmony: 2 },
+  { name: 'Iwato (Japanese)', steps: [0, 1, 5, 6, 10], parentOffset: 1, harmony: 6 },
+  { name: 'Egyptian (Suspended)', steps: [0, 2, 5, 7, 10], parentOffset: 5, harmony: 4 },
+  { name: 'Locrian ♮6', steps: [0, 1, 3, 5, 6, 9, 10], parentOffset: 1, harmony: 26 },
+  /* Ethiopian qenet (pentatonic; traditionally tuned by ear, shown here in equal temperament). */
+  { name: 'Ethiopian Tizita major', steps: [0, 2, 4, 7, 9], parentOffset: 0, harmony: 0 },
+  { name: 'Ethiopian Tizita minor', steps: [0, 2, 3, 7, 8], parentOffset: 3, harmony: 5 },
+  { name: 'Ethiopian Bati major', steps: [0, 4, 5, 7, 11], parentOffset: 0, harmony: 0 },
+  { name: 'Ethiopian Bati minor', steps: [0, 3, 5, 7, 10], parentOffset: 3, harmony: 5 },
+  { name: 'Ethiopian Ambassel', steps: [0, 1, 5, 7, 8], parentOffset: 8, harmony: 2 },
+  { name: 'Ethiopian Anchihoye', steps: [0, 1, 5, 6, 9], parentOffset: 1, harmony: 26 },
+];
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+/** How the scale picker groups the list. */
+export const SCALE_GROUPS: { title: string; ids: number[] }[] = [
+  { title: 'Modes', ids: range(0, 6) },
+  { title: 'Minor, pentatonic & blues', ids: range(7, 11) },
+  { title: 'Exotic', ids: [...range(12, 21), 26] },
+  { title: 'Japanese & Egyptian', ids: range(22, 25) },
+  { title: 'Ethiopian (qenet)', ids: range(27, 32) },
 ];
 export const MODE_NAMES = ['Ionian', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Aeolian', 'Locrian'];
 
@@ -31,7 +63,8 @@ export function shortScaleName(scale: number): string {
   const n = SCALES[scale].name;
   if (scale === 0) return 'maj';
   if (scale === 5) return 'min';
-  return n.split(' ')[0].slice(0, 4).toLowerCase();
+  if (n === 'Locrian ♮6') return 'loc♮6';
+  return n.replace(/^Ethiopian /, '').split(' ')[0].slice(0, 4).toLowerCase();
 }
 
 /** Keys whose parent major key is F, Bb, Eb, Ab, Db or Gb are written with flats. */

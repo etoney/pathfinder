@@ -1,6 +1,6 @@
 import {
   ALL_DICT_ENTRIES, DICT, INSTRUMENTS, STANDARD_GUITAR, buildEntry, builderOptions, defaultVoicing, dictChord, keyTheory,
-  nameChord, scalePositions, shapeString, spellTone, voicings,
+  SCALES, SCALE_GROUPS, nameChord, scalePositions, shapeString, spellTone, voicings,
 } from '..';
 
 const C = 0, D = 2, E = 4, G = 7, A = 9, B = 11;
@@ -115,3 +115,26 @@ describe('scale positions', () => {
   });
 });
 
+
+describe('exotic and Ethiopian scales', () => {
+  it('every scale sits in exactly one picker group', () => {
+    const ids = SCALE_GROUPS.flatMap((g) => g.ids).sort((a, b) => a - b);
+    expect(ids).toEqual(SCALES.map((_, i) => i));
+  });
+  it('every scale fits inside its harmony scale and all its chords have names and shapes', () => {
+    const tun = [40, 45, 50, 55, 59, 64];
+    SCALES.forEach((sc, s) => {
+      if (sc.name !== 'Blues') sc.steps.forEach((x) => expect(SCALES[sc.harmony].steps).toContain(x)); // blues keeps its b5 blue note
+      for (let r = 0; r < 12; r++) for (const lv of [0, 1, 2] as const) {
+        keyTheory(r, s, lv).chords.forEach((c) => {
+          expect(c.name).not.toContain('?');
+          expect(defaultVoicing(tun, c, false)).not.toBeNull();
+        });
+      }
+    });
+  });
+  it('E Phrygian dominant has the Spanish chords', () => {
+    const s = SCALES.findIndex((x) => x.name.startsWith('Phrygian dominant'));
+    expect(keyTheory(4, s, 1).chords.map((c) => c.name)).toEqual(['E7', 'Fmaj7', 'G#dim7', 'Am(maj7)', 'Bm7b5', 'Cmaj7#5', 'Dm7']);
+  });
+});

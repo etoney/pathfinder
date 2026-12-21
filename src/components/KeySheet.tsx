@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
-import { ROOT_PICK, SCALES } from '../theory';
+import { ROOT_PICK, SCALE_GROUPS, SCALES } from '../theory';
 import { Label, Pill, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
 
@@ -25,12 +25,16 @@ export function KeySheet({ visible, onClose }: { visible: boolean; onClose: () =
               <Pill key={n} title={n} on={i === root} onPress={() => { tap(); set({ root: i }); }} style={{ minWidth: 56, justifyContent: 'center' }} />
             ))}
           </View>
-          <Label>Scale / mode</Label>
-          <View style={st.wrap}>
-            {SCALES.map((sc, i) => (
-              <Pill key={sc.name} title={sc.name} on={i === scale} onPress={() => { tap(); set({ scale: i }); }} />
-            ))}
-          </View>
+          {SCALE_GROUPS.map((g) => (
+            <React.Fragment key={g.title}>
+              <Label>{g.title}</Label>
+              <View style={st.wrap}>
+                {g.ids.map((i) => (
+                  <Pill key={SCALES[i].name} title={SCALES[i].name} on={i === scale} onPress={() => { tap(); set({ scale: i }); }} />
+                ))}
+              </View>
+            </React.Fragment>
+          ))}
         </ScrollView>
       </View>
     </Modal>
