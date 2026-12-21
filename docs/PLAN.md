@@ -7,7 +7,7 @@ behaviour and look.
 ## Stack
 
 - **Expo SDK 58 / React Native**, TypeScript, Expo Router. One codebase for iOS now and Android later.
-- **EAS Build + Submit** for TestFlight (no Mac needed). See [TESTFLIGHT.md](TESTFLIGHT.md).
+- TestFlight via Xcode (`npx expo prebuild`) or EAS Build + Submit (no Mac needed). See [TESTFLIGHT.md](TESTFLIGHT.md).
 - `react-native-svg` for the neck and chord charts, `expo-haptics`, `expo-audio`, AsyncStorage for
   settings and the progression.
 

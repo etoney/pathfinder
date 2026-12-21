@@ -1,24 +1,11 @@
 # Getting Pathfinder onto TestFlight
 
-The app is built with Expo (React Native). Expo's cloud service, **EAS**, builds the iOS app on Apple
-hardware and uploads it to App Store Connect, so **you do not need a Mac or Xcode**. Any computer with
-Node.js works (Mac, Windows or Linux), and once the first build is done you can trigger later builds
-from GitHub without a computer at all.
+The app is written with **Expo**, a free, open-source toolkit for React Native (the same code runs on
+iPhone and, later, Android). Expo is only the framework the code is written in. You can build and upload
+it in either of two ways:
 
-## What you need (one time)
-
-| What | Cost | Where |
-| --- | --- | --- |
-| Apple Developer Program membership | $99 / year | https://developer.apple.com/programs/enroll/ |
-| Expo account | free tier is enough to start | https://expo.dev/signup |
-| Node.js 20 or newer on your computer | free | https://nodejs.org |
-
-Notes on the Apple membership:
-
-- Enrolling as an **individual** is fastest (often same day). Enrolling as **Castle Danger Music Company**
-  shows the company as the seller on the App Store, but Apple needs a D-U-N-S number and checks the
-  business, which can take a week or more.
-- Turn on two-factor authentication for your Apple ID; Apple requires it.
+- **A. With Xcode on your Mac, the way you shipped your first app.** No Expo account needed.
+- **B. In Expo's cloud (EAS)**, if you'd rather not use Xcode, or want builds from a GitHub button.
 
 ## Decide before the first build
 
@@ -28,7 +15,34 @@ Notes on the Apple membership:
   The App Store name must be unique; "Pathfinder" alone is likely taken, and Paizo holds a "Pathfinder"
   trademark for games, so check before the public launch. TestFlight testing is fine meanwhile.
 
-## First build (about 30 minutes of your time, plus build time)
+## A. Build with Xcode (no Expo account)
+
+```bash
+git clone https://github.com/etoney/pathfinder.git
+cd pathfinder
+npm install
+npx expo prebuild --platform ios   # generates the ios/ Xcode project from app.json
+cd ios && pod install && cd ..       # usually run by prebuild already
+open ios/Pathfinder.xcworkspace
+```
+
+In Xcode: pick your team under Signing & Capabilities, set the build number, then
+**Product → Archive → Distribute App → App Store Connect → Upload**. It shows up in TestFlight as usual.
+
+`ios/` is generated, so it is not committed. After pulling new code, run `npx expo prebuild --platform ios --clean`
+again before archiving.
+
+## B. Build in Expo's cloud (EAS)
+
+### What you need (one time)
+
+| What | Cost | Where |
+| --- | --- | --- |
+| Apple Developer Program membership (you already have one) | $99 / year | https://developer.apple.com/programs/enroll/ |
+| Expo account | free tier is enough to start | https://expo.dev/signup |
+| Node.js 20 or newer on your computer | free | https://nodejs.org |
+
+### First EAS build (about 30 minutes, plus build time)
 
 ```bash
 git clone https://github.com/etoney/pathfinder.git
@@ -63,7 +77,7 @@ In App Store Connect → your app → **TestFlight**:
 
 Testers install the free **TestFlight** app from the App Store and open the invite.
 
-## Later builds, from GitHub
+## Later builds from a GitHub button (EAS only)
 
 1. Create a token at https://expo.dev/settings/access-tokens.
 2. In GitHub → `etoney/pathfinder` → Settings → Secrets and variables → Actions, add it as
