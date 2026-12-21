@@ -7,7 +7,7 @@ behaviour and look.
 ## Stack
 
 - **Expo SDK 58 / React Native**, TypeScript, Expo Router. One codebase for iOS now and Android later.
-- TestFlight via Xcode (`npx expo prebuild`) or EAS Build + Submit (no Mac needed). See [TESTFLIGHT.md](TESTFLIGHT.md).
+- TestFlight via GitHub Actions on a macOS runner (`expo prebuild` + xcodebuild + App Store Connect API key), same as Tempus Tuner. No Expo account or Mac needed. See [TESTFLIGHT.md](TESTFLIGHT.md).
 - `react-native-svg` for the neck and chord charts, `expo-haptics`, `expo-audio`, AsyncStorage for
   settings and the progression.
 
