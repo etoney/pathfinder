@@ -1,91 +1,46 @@
 # Getting Pathfinder onto TestFlight
 
-The app is written with **Expo**, a free, open-source toolkit for React Native (the same code runs on
-iPhone and, later, Android). Expo is only the framework the code is written in. You can build and upload
-it in either of two ways:
+Same setup as Tempus Tuner: every push to `main` builds the app on a GitHub Mac, signs it with your Apple
+Developer account and uploads it to TestFlight (`.github/workflows/testflight.yml`). You don't need a Mac,
+Xcode or an Expo account.
 
-- **A. With Xcode on your Mac, the way you shipped your first app.** No Expo account needed.
-- **B. In Expo's cloud (EAS)**, if you'd rather not use Xcode, or want builds from a GitHub button.
+The app is written with Expo (React Native) instead of Flutter. The workflow runs `npx expo prebuild`,
+which writes the Xcode project from `app.json`. That's the same job `tool/setup_platforms.sh` does in
+Tempus Tuner. After that the archive, signing and upload steps are the same as Tempus Tuner's.
 
-## Decide before the first build
+## One-time setup
 
-- **Bundle ID**: the app is set to `com.castledangermusic.pathfinder` (in `app.json`). It can never be
-  changed after the first upload, so change it now if you want something else.
-- **Name on the home screen**: `Pathfinder` (full name "Pathfinder Scales & Chords" goes on the store listing).
-  The App Store name must be unique; "Pathfinder" alone is likely taken, and Paizo holds a "Pathfinder"
-  trademark for games, so check before the public launch. TestFlight testing is fine meanwhile.
+1. **Register the app.** In [App Store Connect](https://appstoreconnect.apple.com) choose **Apps ▸ + ▸ New App**:
+   platform iOS, name **Pathfinder Scales & Chords**, language English, bundle ID
+   **com.castledangermusic.pathfinder** (if it isn't in the list, register it first at developer.apple.com ▸
+   Identifiers ▸ + ▸ App IDs), SKU `pathfinder`.
+   The App Store name must be unique. If it's taken, try a variant such as "Pathfinder: Scales & Chords".
+   Before the public launch, check the "Pathfinder" trademark too (Paizo uses it for games).
+2. **API key.** You can reuse the App Store Connect API key you made for Tempus Tuner (Admin access) if you
+   still have its `.p8` file. If not, create a new one: App Store Connect ▸ **Users and Access ▸ Integrations ▸
+   App Store Connect API ▸ Team Keys ▸ +**, Access **Admin**, download the `.p8` (only downloadable once), note
+   the **Key ID** and the **Issuer ID**.
+3. **Add the same four secrets** in this repo, because GitHub secrets don't carry over between repos:
+   **Settings ▸ Secrets and variables ▸ Actions ▸ New repository secret**:
+   - `APPLE_TEAM_ID`: the Team ID (developer.apple.com ▸ Account ▸ Membership details)
+   - `ASC_KEY_ID`: the Key ID
+   - `ASC_ISSUER_ID`: the Issuer ID
+   - `ASC_KEY_P8`: open the `.p8` file in TextEdit and paste everything, including the BEGIN/END lines
+4. **Run it.** GitHub ▸ **Actions ▸ TestFlight ▸ Run workflow**. About 15-20 minutes later the build appears in
+   App Store Connect ▸ TestFlight. After that it runs by itself on every push to `main`.
+5. **Testers.** App Store Connect ▸ your app ▸ **TestFlight ▸ Internal Testing ▸ +**, create a group, add your
+   Apple ID. New builds then arrive in the TestFlight app automatically.
 
-## A. Build with Xcode (no Expo account)
+The build number is the workflow's run number, so it always goes up.
 
-```bash
-git clone https://github.com/etoney/pathfinder.git
-cd pathfinder
-npm install
-npx expo prebuild --platform ios   # generates the ios/ Xcode project from app.json
-cd ios && pod install && cd ..       # usually run by prebuild already
-open ios/Pathfinder.xcworkspace
-```
+## Other ways to build (optional)
 
-In Xcode: pick your team under Signing & Capabilities, set the build number, then
-**Product → Archive → Distribute App → App Store Connect → Upload**. It shows up in TestFlight as usual.
-
-`ios/` is generated, so it is not committed. After pulling new code, run `npx expo prebuild --platform ios --clean`
-again before archiving.
-
-## B. Build in Expo's cloud (EAS)
-
-### What you need (one time)
-
-| What | Cost | Where |
-| --- | --- | --- |
-| Apple Developer Program membership (you already have one) | $99 / year | https://developer.apple.com/programs/enroll/ |
-| Expo account | free tier is enough to start | https://expo.dev/signup |
-| Node.js 20 or newer on your computer | free | https://nodejs.org |
-
-### First EAS build (about 30 minutes, plus build time)
-
-```bash
-git clone https://github.com/etoney/pathfinder.git
-cd pathfinder
-npm install
-npx eas-cli@latest login            # your Expo account
-npx eas-cli@latest init             # links the project to Expo; commit the projectId it adds to app.json
-npx eas-cli@latest build --platform ios --profile production
-```
-
-During `eas build` it asks to log in to your **Apple Developer** account. Say yes and let it create
-the distribution certificate and provisioning profile for you; they are stored on EAS so you never
-handle them.
-
-When the build finishes (15-30 minutes in the queue on the free tier), send it to TestFlight:
-
-```bash
-npx eas-cli@latest submit --platform ios --latest
-```
-
-The first submit creates the app in App Store Connect and asks to create an **App Store Connect API
-key**; say yes. That key is what lets later builds upload without you.
-
-## Testers
-
-In App Store Connect → your app → **TestFlight**:
-
-- **Internal testers** (up to 100 people on your developer team): add them and they can install as soon
-  as the build finishes processing (usually 5-15 minutes). No review.
-- **External testers** (up to 10,000, by email or a public link): the first build needs a short Beta App
-  Review (usually under a day). You will need a contact email and a one-line "what to test" note.
-
-Testers install the free **TestFlight** app from the App Store and open the invite.
-
-## Later builds from a GitHub button (EAS only)
-
-1. Create a token at https://expo.dev/settings/access-tokens.
-2. In GitHub → `etoney/pathfinder` → Settings → Secrets and variables → Actions, add it as
-   **`EXPO_TOKEN`**.
-3. Actions tab → **TestFlight** → *Run workflow*. It runs the tests, builds on EAS and submits to
-   TestFlight. Build numbers go up automatically.
+- **Xcode on a Mac:** `npm install`, `npx expo prebuild --platform ios`, open `ios/Pathfinder.xcworkspace`,
+  then Product ▸ Archive ▸ Distribute App.
+- **Expo's cloud (EAS):** `npx eas-cli build --platform ios` needs a free Expo account. `eas.json` is set up
+  for it. The GitHub route above doesn't need any of this.
 
 ## Android later
 
-Nothing in the code is iOS-only. When you want Android: a Google Play developer account ($25 once), then
-`npx eas-cli@latest build --platform android` and `eas submit --platform android`.
+Nothing in the code is iOS-only. When you want Android, the same `expo prebuild --platform android` step
+makes the Android project, and a workflow like Tempus Tuner's `android-release.yml` can build it.
