@@ -23,33 +23,38 @@ export default function Chords() {
     playChord(pos && pos.length ? pos.map(([s, f]) => tun[s] + f) : c.ints.map((i) => 48 + c.pc + i), bass);
   };
 
+  const keyStrip = (
+    <>
+      <Label>Key chords</Label>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {theory.chords.map((c, i) => {
+          const dv = defaultVoicing(tun, c, bass);
+          return (
+            <ChordCard
+              key={c.name + i}
+              name={c.name}
+              num={c.num}
+              pos={dv ? dv.pos : null}
+              tun={tun}
+              rootPc={c.pc}
+              flats={theory.flats}
+              lefty={lefty}
+              bass={bass}
+              selected={i === focusChord}
+              onPress={() => { tap(); setFocusChord(i); }}
+              onAdd={dv ? () => add(c, dv.pos) : undefined}
+              onPlay={() => play(dv?.pos, c)}
+            />
+          );
+        })}
+      </ScrollView>
+    </>
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Chords" />
       <ScrollView contentContainerStyle={st.page}>
-        <Label>Key chords</Label>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {theory.chords.map((c, i) => {
-            const dv = defaultVoicing(tun, c, bass);
-            return (
-              <ChordCard
-                key={c.name + i}
-                name={c.name}
-                num={c.num}
-                pos={dv ? dv.pos : null}
-                tun={tun}
-                rootPc={c.pc}
-                flats={theory.flats}
-                lefty={lefty}
-                bass={bass}
-                selected={i === focusChord}
-                onPress={() => { tap(); setFocusChord(i); }}
-                onAdd={dv ? () => add(c, dv.pos) : undefined}
-                onPlay={() => play(dv?.pos, c)}
-              />
-            );
-          })}
-        </ScrollView>
         <Panel>
           <Label>Chord type</Label>
           <Segmented<ChordLevel>
@@ -58,7 +63,7 @@ export default function Chords() {
             onChange={(l) => { tap(); set({ chordLevel: l }); }}
           />
         </Panel>
-        {chord ? <ChordExplorer chord={chord} flats={theory.flats} onAdd={add} /> : null}
+        {chord ? <ChordExplorer chord={chord} flats={theory.flats} onAdd={add} between={keyStrip} /> : keyStrip}
       </ScrollView>
     </View>
   );

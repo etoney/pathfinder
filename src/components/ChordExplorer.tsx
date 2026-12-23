@@ -13,12 +13,14 @@ import { PlayIcon } from './PlayIcon';
  * The big chord card (name, play, notes, All/CAGED shapes, chart, shape stepper, + Add) and the grid
  * of every voicing. Used for key chords on Chords and for dictionary chords on Dictionary.
  */
-export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid }: {
+export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }: {
   chord: Chord;
   flats: boolean;
   onAdd: (c: Chord, pos: Voicing['pos']) => void;
   /** Hide the voicing grid behind a "Show all shapes" button (keeps long pages short). */
   collapsibleGrid?: boolean;
+  /** Shown between the big chord card and the voicing grid (Chords puts the key chords here). */
+  between?: React.ReactNode;
 }) {
   const { tun, lefty, bass, chordDisplay, tap } = useApp();
   const [shapes, setShapes] = useState<'All' | 'CAGED'>('All');
@@ -81,6 +83,7 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid }: {
         )}
       </View>
 
+      {between}
       {list.length > 1 && collapsibleGrid ? (
         <SmallButton title={showGrid ? 'Hide shapes' : `Show all ${list.length} shapes`} onPress={() => { tap(); setShowGrid(!showGrid); }} />
       ) : null}
