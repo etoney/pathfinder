@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ChordCard } from '../components/ChordCard';
 import { Fretboard, scaleDots } from '../components/Fretboard';
 import { KeySheet } from '../components/KeySheet';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
 import { playChord, playRun } from '../audio/sound';
-import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, scalePositions, type ScalePosition } from '../theory';
+import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, scaleIntervalLabel, scalePositions, type ScalePosition } from '../theory';
 import { Hint, Label, Panel, Pill, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
 
@@ -16,6 +16,8 @@ export default function Scales() {
   const { root, scale, tun, inst, tuning, lefty, bass, scaleDisplay, set, tap } = app;
   const [posId, setPosId] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
+  /* Three chord cards per row, sized to the screen so nothing scrolls. */
+  const cardW = Math.floor((Math.min(useWindowDimensions().width, 600) - 32 - 16) / 3);
   const sc = SCALES[scale];
   /* Chords at the bottom are ALWAYS triads in their easiest shape, whatever the Chords page shows. */
   const tri = useMemo(() => keyTheory(root, scale, 0), [root, scale]);
@@ -69,13 +71,21 @@ export default function Scales() {
         <View style={st.neck}>
           <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} />
         </View>
+        <View style={st.degrees} accessibilityLabel={`Notes: ${sc.steps.map((x) => noteName(root + x, tri.flats)).join(' ')}`}>
+          {sc.steps.map((x, i) => (
+            <View key={i} style={[st.degCol, i === 0 && st.degRoot]}>
+              <Text style={[st.degNote, i === 0 && { color: '#ffffff' }]}>{noteName(root + x, tri.flats)}</Text>
+              <Text style={st.degNum}>{x === 0 ? '1' : scaleIntervalLabel(x, sc.steps)}</Text>
+            </View>
+          ))}
+        </View>
         <View style={st.row}>
           <Hint style={{ flex: 1 }}>Scroll the neck sideways. Picking a shape scrolls to it.</Hint>
           <SmallButton accent title="▶  Play scale" onPress={playScale} />
         </View>
 
         <Label>Chords in this key</Label>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <View style={st.chordGrid}>
           {tri.chords.map((c, i) => {
             const v = defaultVoicing(tun, c, bass);
             return (
@@ -92,10 +102,11 @@ export default function Scales() {
                 onPress={() => { tap(); app.set({ chordLevel: 0 }); app.setFocusChord(i); router.navigate('/chords'); }}
                 onAdd={v ? () => { tap(); app.addToProgression({ name: c.name, num: c.num ?? '', root: c.pc, ints: c.ints, pos: v.pos }); } : undefined}
                 onPlay={() => playChordC(v, c)}
+                width={cardW}
               />
             );
           })}
-        </ScrollView>
+        </View>
         <Hint>Tap a chord to open all its charts.</Hint>
       </ScrollView>
       <KeySheet visible={keyOpen} onClose={() => setKeyOpen(false)} />
@@ -106,6 +117,12 @@ export default function Scales() {
 const st = StyleSheet.create({
   page: { padding: 16, gap: 12, paddingBottom: 32 },
   row: { flexDirection: 'row', gap: 10 },
+  degrees: { flexDirection: 'row', gap: 4 },
+  degCol: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel },
+  degRoot: { borderColor: 'rgba(226,232,240,0.6)', backgroundColor: 'rgba(148,163,184,0.16)' },
+  degNote: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.neonSoft },
+  degNum: { fontFamily: fonts.label, fontSize: 12, color: colors.muted, marginTop: 1 },
+  chordGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   value: { fontFamily: fonts.bodyMedium, fontSize: 17, color: colors.neonSoft },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   step: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },

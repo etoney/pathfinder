@@ -6,7 +6,7 @@ import { ChordChart } from './ChordChart';
 import { PlayIcon } from './PlayIcon';
 
 /** Small chord chart card: name + numeral, chart, shape shorthand, and an "+ Add" footer. */
-export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, selected, onPress, onAdd, onPlay }: {
+export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, selected, onPress, onAdd, onPlay, width }: {
   name: string;
   num?: string;
   pos: FretPos[] | null;
@@ -19,9 +19,11 @@ export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, sel
   onPress?: () => void;
   onAdd?: () => void;
   onPlay?: () => void;
+  /** Card width (default 112). */
+  width?: number;
 }) {
   return (
-    <View style={[st.card, selected && st.on]}>
+    <View style={[st.card, width ? { width } : null, selected && st.on]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${name} chord`} onPress={onPress} style={st.body}>
         <Text style={st.name} numberOfLines={1}>
           {name}

@@ -82,7 +82,7 @@ export default function Home() {
           </Pressable>
         ))}
       </View>
-      <KeySheet visible={keyOpen} onClose={() => setKeyOpen(false)} />
+      <KeySheet visible={keyOpen} onClose={() => setKeyOpen(false)} onDone={() => { setKeyOpen(false); router.navigate('/scales'); }} />
     </ScrollView>
   );
 }

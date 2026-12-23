@@ -7,7 +7,8 @@ import { Label, Pill, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
 
 /** Bottom sheet to pick the root note and scale/mode; shared by every page. */
-export function KeySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+/** onDone: what the Done button does (defaults to closing). Home uses it to open Scales. */
+export function KeySheet({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone?: () => void }) {
   const { root, scale, set, tap } = useApp();
   const insets = useSafeAreaInsets();
   return (
@@ -16,7 +17,7 @@ export function KeySheet({ visible, onClose }: { visible: boolean; onClose: () =
       <View style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <View style={st.head}>
           <Text style={st.title}>Key & scale</Text>
-          <SmallButton title="Done" accent onPress={onClose} />
+          <SmallButton title="Done" accent onPress={onDone ?? onClose} />
         </View>
         <ScrollView contentContainerStyle={{ gap: 12 }}>
           <Label>Root note</Label>
