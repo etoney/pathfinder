@@ -3,7 +3,6 @@
  * export (ported 1:1 from the prototype's chartPDF/buildPDF). Returns the file bytes.
  */
 import { fingers, mod12, type FretPos } from '../theory';
-import { PDF_LOGO } from './logo';
 
 export interface PdfItem {
   name: string;
@@ -48,34 +47,18 @@ function tw(x: string, size: number, bold: boolean) {
   return w * size * (bold ? 1.05 : 1);
 }
 
-/** Base64 to a binary string (one char per byte), without relying on atob. */
-function b64ToBinary(b64: string) {
-  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
-  let out = '';
-  for (let i = 0; i < clean.length; i += 4) {
-    const n = (A.indexOf(clean[i]) << 18) | (A.indexOf(clean[i + 1]) << 12) | ((A.indexOf(clean[i + 2]) & 63) << 6) | (A.indexOf(clean[i + 3]) & 63);
-    out += String.fromCharCode((n >> 16) & 255);
-    if (clean[i + 2] !== undefined) out += String.fromCharCode((n >> 8) & 255);
-    if (clean[i + 3] !== undefined) out += String.fromCharCode(n & 255);
-  }
-  return out;
-}
-
 function buildPDF(pages: string[], title: string): Uint8Array {
-  const lg = b64ToBinary(PDF_LOGO);
   const objs: (string | null)[] = [
     null,
     null,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    '<< /Type /XObject /Subtype /Image /Width 360 /Height 130 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + lg.length + ' >>\nstream\n' + lg + '\nendstream',
   ];
   const add = (x: string) => { objs.push(x); return objs.length; };
   const kids: number[] = [];
   pages.forEach((c) => {
     const cs = add('<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream');
-    kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Lg 5 0 R >> >> /Contents ' + cs + ' 0 R >>'));
+    kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cs + ' 0 R >>'));
   });
   objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
   objs[1] = '<< /Type /Pages /Kids [' + kids.map((k) => k + ' 0 R').join(' ') + '] /Count ' + kids.length + ' >>';
@@ -127,8 +110,7 @@ export function chartPDF(o: PdfOptions): Uint8Array {
   };
   const footer = (n: number) => {
     line(M, PH - 38, PW - M, PH - 38, 0.6, MUT);
-    c += 'q 70 0 0 25.3 ' + M + ' 7 cm /Lg Do Q\n';
-    text('Made with Pathfinder Scales & Chords  ·  castledangermusic.com', M + 76, PH - 17, 8, false, MUT);
+    text('Made with Pathfinder Scales & Chords  ·  castledangermusic.com', M, PH - 17, 8, false, MUT);
     text('Page ' + n, PW - M, PH - 17, 8, false, MUT, 'r');
   };
 
