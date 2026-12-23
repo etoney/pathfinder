@@ -9,7 +9,7 @@ import { colors, fonts, glow } from '../ui/theme';
 import { KeySheet } from './KeySheet';
 
 /** Back arrow, chrome Cinzel title and the current-key pill (opens the key picker). */
-export function ScreenHeader({ title }: { title: string }) {
+export function ScreenHeader({ title, showKey = true }: { title: string; showKey?: boolean }) {
   const insets = useSafeAreaInsets();
   const { root, scale, theory } = useApp();
   const [open, setOpen] = useState(false);
@@ -26,9 +26,15 @@ export function ScreenHeader({ title }: { title: string }) {
         </Svg>
       </Pressable>
       <Text style={st.title} accessibilityRole="header">{title}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Change key and scale" onPress={() => setOpen(true)} style={st.key}>
-        <Text style={st.keyText}>{noteName(root, theory.flats)} {shortScaleName(scale)}</Text>
-      </Pressable>
+      {showKey ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Change key and scale" onPress={() => setOpen(true)} style={st.key}>
+          <Text style={st.keyText}>{noteName(root, theory.flats)} {shortScaleName(scale)}</Text>
+        </Pressable>
+      ) : (
+        <View style={[st.key, { opacity: 0 }]} pointerEvents="none">
+          <Text style={st.keyText}>{noteName(root, theory.flats)} {shortScaleName(scale)}</Text>
+        </View>
+      )}
       <KeySheet visible={open} onClose={() => setOpen(false)} />
     </View>
   );

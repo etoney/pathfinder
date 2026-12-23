@@ -19,10 +19,11 @@ export interface PdfOptions {
   items: PdfItem[];
   tun: number[];
   bass: boolean;
-  keyName: string;
+  /** Leave out for a progression with no key (Dictionary page). */
+  keyName?: string;
   bpm: number;
   inst: string;
-  scaleNotes: string[];
+  scaleNotes?: string[];
 }
 
 const W1252: Record<string, number> = { '–': 150, '—': 151, '·': 183, '°': 176, 'ø': 248, '’': 146, '•': 149 };
@@ -133,12 +134,11 @@ export function chartPDF(o: PdfOptions): Uint8Array {
   const P = o.items, n = o.tun.length, anyOut = P.some((x) => x.out.length);
   text('CASTLE DANGER MUSIC COMPANY', M, 50, 9, true, RED);
   text(o.title, M, 78, 24, true);
-  text(['Key: ' + o.keyName, P.length + ' chord' + (P.length > 1 ? 's' : ''), o.bpm + ' BPM', o.inst].join('   ·   '), M, 98, 11, false, MUT);
+  text([...(o.keyName ? ['Key: ' + o.keyName] : []), P.length + ' chord' + (P.length > 1 ? 's' : ''), o.bpm + ' BPM', o.inst].join('   ·   '), M, 98, 11, false, MUT);
   let y = 124;
   wrap(P.map((x) => x.name + (x.out.length ? '*' : '')), 14, true, PW - 2 * M).forEach((l) => { text(l, M, y, 14, true); y += 19; });
-  wrap(P.map((x) => x.num + (x.out.length ? '*' : '')), 10, false, PW - 2 * M).forEach((l) => { text(l, M, y - 3, 10, false, MUT); y += 14; });
-  text('Notes in ' + o.keyName + ':  ' + o.scaleNotes.join('  '), M, y + 4, 10, false, MUT);
-  y += 18;
+  if (P.some((x) => x.num)) wrap(P.map((x) => x.num + (x.out.length ? '*' : '')), 10, false, PW - 2 * M).forEach((l) => { text(l, M, y - 3, 10, false, MUT); y += 14; });
+  if (o.keyName && o.scaleNotes) { text('Notes in ' + o.keyName + ':  ' + o.scaleNotes.join('  '), M, y + 4, 10, false, MUT); y += 18; }
   if (anyOut) {
     text('*  Out of key: uses notes outside ' + o.keyName + '. Boxed in red below, with the outside notes.', M, y + 2, 9, true, RED);
     y += 16;
