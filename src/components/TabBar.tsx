@@ -24,11 +24,10 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
       <Circle cx={14.3} cy={15.5} r={1.8} fill={c} />
     </Svg>
   ),
-  progressions: (c) => (
+  dictionary: (c) => (
     <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
-      <Rect x={3} y={9} width={4} height={11} rx={1} />
-      <Rect x={10} y={4} width={4} height={16} rx={1} />
-      <Rect x={17} y={12} width={4} height={8} rx={1} />
+      <Path d="M3 5.5C3 4.7 3.7 4 4.5 4H11v16H4.5A1.5 1.5 0 0 1 3 18.5zM21 5.5c0-.8-.7-1.5-1.5-1.5H13v16h6.5a1.5 1.5 0 0 0 1.5-1.5z" />
+      <Path d="M5.5 8h3M5.5 11h3M15.5 8h3M15.5 11h3" />
     </Svg>
   ),
   more: (c) => (
@@ -40,7 +39,7 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
   ),
 };
 
-const LABELS: Record<string, string> = { index: 'Home', scales: 'Scales', chords: 'Chords', progressions: 'Progressions', more: 'More' };
+const LABELS: Record<string, string> = { index: 'Home', scales: 'Scales', chords: 'Chords', dictionary: 'Dictionary', more: 'More' };
 
 /** Five-tab neon bar: active tab glows with an underline. */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {

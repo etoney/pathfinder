@@ -47,7 +47,7 @@ jobs:
           xcrun simctl launch "$UDID" com.castledangermusic.pathfinder
           sleep 10
           for round in 1 2 3; do
-            for page in scales chords progressions more "" scales chords; do
+            for page in scales chords dictionary more "" scales chords; do
               xcrun simctl openurl "$UDID" "pathfinder:///$page" || true
               sleep 3
               xcrun simctl io "$UDID" screenshot "shots/r$round-${page:-home}.png" >/dev/null 2>&1 || true

@@ -75,7 +75,7 @@ export default function RootLayout() {
             <Tabs.Screen name="index" />
             <Tabs.Screen name="scales" />
             <Tabs.Screen name="chords" />
-            <Tabs.Screen name="progressions" />
+            <Tabs.Screen name="dictionary" />
             <Tabs.Screen name="more" />
           </Tabs>
           <LaunchScreen />

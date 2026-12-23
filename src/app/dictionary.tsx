@@ -6,6 +6,8 @@ import { playChord, playLoop, type Loop } from '../audio/sound';
 import { chartPDF, pdfFileName } from '../pdf/chartPdf';
 import { sharePdf } from '../pdf/share';
 import { ChordChart } from '../components/ChordChart';
+import { ChordExplorer } from '../components/ChordExplorer';
+import { DictionaryBuilder, useDictionaryChord } from '../components/DictionaryBuilder';
 import { PlayIcon } from '../components/PlayIcon';
 import { Fretboard, type NeckDot } from '../components/Fretboard';
 import { KeySheet } from '../components/KeySheet';
@@ -15,10 +17,12 @@ import { INSTRUMENTS, SCALES, customNumeral, defaultVoicing, mod12, nameChord, n
 import { Hint, Label, Panel, SmallButton } from '../ui/kit';
 import { colors, fonts, glow } from '../ui/theme';
 
-export default function Progressions() {
+/** Dictionary: build a progression from any chord (dictionary builder), chords named on the neck, or the key's chords. */
+export default function Dictionary() {
   const app = useApp();
   const { theory, tun, lefty, bass, root, scale, bpm, title, progression, set, tap, inst, tuning } = app;
   const [keyOpen, setKeyOpen] = useState(false);
+  const dictionary = useDictionaryChord();
   const [selected, setSelected] = useState<string | null>(null);
   /** Neck finder: one fret per string, -1 = not played. Adding a chord does NOT clear it. */
   const [picked, setPicked] = useState<number[]>(() => tun.map(() => -1));
@@ -109,13 +113,17 @@ export default function Progressions() {
     tap();
     app.addToProgression({ name: c.name, num: c.num ?? '', root: c.pc, ints: c.ints, pos: v.pos }, insertAt);
   };
+  /** Roman numeral: the key's own numeral when the chord is diatonic, otherwise one measured from the key root. */
+  const numFor = (pc: number, ints: number[]) => {
+    const hit = theory.chords.concat(theory.sevenths, theory.triads).find((c) => c.pc === pc && c.ints.join(',') === ints.join(','));
+    return hit?.num ?? customNumeral(mod12(pc - root), ints);
+  };
   const addFound = () => {
     if (!found || found.name === '?' || found.single) return;
     tap();
-    const hit = theory.chords.concat(theory.sevenths, theory.triads).find((c) => c.pc === found.root && c.ints.join(',') === (found.ints ?? []).join(','));
     app.addToProgression({
       name: found.name,
-      num: hit?.num ?? customNumeral(mod12(found.root - root), found.ints ?? [0, 4, 7]),
+      num: numFor(found.root, found.ints ?? [0, 4, 7]),
       root: found.root,
       ints: found.ints ?? [],
       pos: foundPos,
@@ -124,7 +132,7 @@ export default function Progressions() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Progressions" />
+      <ScreenHeader title="Dictionary" />
       <ScrollView contentContainerStyle={st.page} keyboardShouldPersistTaps="handled">
         <View style={st.row}>
           <Panel style={{ flex: 1 }} onPress={() => setKeyOpen(true)} label="Change key">
@@ -179,6 +187,15 @@ export default function Progressions() {
           <ToolButton label="Clear" onPress={() => { tap(); stop(); app.clearProgression(); setSelected(null); }} icon="clear" />
         </View>
         {note ? <Hint style={{ textAlign: 'center' }}>{note}</Hint> : null}
+
+        <Label>Chord dictionary</Label>
+        <DictionaryBuilder {...dictionary} />
+        <ChordExplorer
+          chord={dictionary.chord}
+          flats={dictionary.chord.flats ?? true}
+          collapsibleGrid
+          onAdd={(c, pos) => { tap(); app.addToProgression({ name: c.name, num: numFor(c.pc, c.ints), root: c.pc, ints: c.ints, pos }, insertAt); }}
+        />
 
         <Label>Name a chord on the neck</Label>
         <Panel style={{ gap: 8 }}>
