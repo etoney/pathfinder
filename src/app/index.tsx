@@ -51,8 +51,11 @@ export default function Home() {
             <Text style={st.by2}>Music Company</Text>
           </View>
         </View>
-        <GradientTitle text="PATHFINDER" size={Math.min(52, titleW / 6.4)} width={titleW} palette="chrome" />
-        <GradientTitle text="SCALES & CHORDS" size={Math.min(29, titleW / 11.5)} width={titleW} palette="neon" />
+        {/* zIndex: browsers otherwise paint the castle over the end of the title */}
+        <View style={{ zIndex: 1 }}>
+          <GradientTitle text="PATHFINDER" size={Math.min(52, titleW / 6.4)} width={titleW} palette="chrome" />
+          <GradientTitle text="SCALES & CHORDS" size={Math.min(29, titleW / 11.5)} width={titleW} palette="neon" />
+        </View>
         <View style={st.divider}>
           <View style={st.line} />
           <Text style={st.gb}>Guitar & Bass</Text>

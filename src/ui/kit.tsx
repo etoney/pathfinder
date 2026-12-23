@@ -101,7 +101,7 @@ export const s = StyleSheet.create({
   },
   hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.muted },
   pill: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
@@ -121,10 +121,10 @@ export const s = StyleSheet.create({
   },
   dotCore: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.75)' },
   seg: { flexDirection: 'row', backgroundColor: 'rgba(6,11,28,0.8)', borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 3, gap: 3 },
-  segItem: { flex: 1, minHeight: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  segItem: { flex: 1, minHeight: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: colors.neon, ...glow(colors.neon, 10, 0.7) },
   segText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textSoft },
-  small: { minHeight: 34, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)' },
+  small: { minHeight: 44, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)' },
   smallAccent: { backgroundColor: 'rgba(29,78,216,0.6)', borderColor: 'rgba(147,197,253,0.5)' },
   smallText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.neonSoft },
 });

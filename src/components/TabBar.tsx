@@ -3,7 +3,9 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { useLandscape } from '../ui/orientation';
 import { colors, fonts, glow } from '../ui/theme';
+import { ProgressionBar } from './ProgressionBar';
 
 const ICONS: Record<string, (c: string) => React.ReactNode> = {
   index: (c) => (
@@ -41,10 +43,14 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
 
 const LABELS: Record<string, string> = { index: 'Home', scales: 'Scales', chords: 'Chords', dictionary: 'Dictionary', more: 'More' };
 
-/** Five-tab neon bar: active tab glows with an underline. */
-export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+/** Five-tab neon bar with the progression strip on top. The active tab glows with an underline. */
+export function TabBar({ state, emitter, navigateToTab, onHeight }: BottomTabBarProps & { onHeight: (h: number) => void }) {
   const insets = useSafeAreaInsets();
+  /* Sideways is only for the full neck, which needs the whole screen. */
+  if (useLandscape()) return null;
   return (
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
+    <ProgressionBar />
     <View style={[st.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
       {state.routes.map((route, i) => {
         if (!LABELS[route.name]) return null;
@@ -70,6 +76,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           </Pressable>
         );
       })}
+    </View>
     </View>
   );
 }

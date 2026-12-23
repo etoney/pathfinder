@@ -1,13 +1,14 @@
 /**
- * Offline guitar/bass sound: Karplus-Strong plucks (ported from the prototype) rendered to a WAV file
- * and played with expo-audio. A strum or a whole progression loop is mixed into ONE file, so timing
- * is sample-accurate instead of depending on timers.
+ * Offline guitar/bass sound: recorded notes (see samples.ts) mixed into a WAV file and played with
+ * expo-audio. A strum or a whole progression loop is mixed into ONE file, so timing is sample-accurate
+ * instead of depending on timers. Until the recordings have loaded, a Karplus-Strong pluck stands in.
  */
 import { Platform } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
+import { SR, recordedNote } from './samples';
 
-export const SR = 22050;
+export { SR };
 
 export interface NoteEvent {
   midi: number;
@@ -15,6 +16,8 @@ export interface NoteEvent {
   t: number;
   vol: number;
   bass?: boolean;
+  /** A metronome click instead of a note; 'accent' marks beat 1. */
+  click?: 'accent' | 'beat';
 }
 
 const pluckCache = new Map<string, Float32Array>();
@@ -50,16 +53,33 @@ export function pluckSamples(midi: number, bass = false): Float32Array {
   return d;
 }
 
+const clickCache = new Map<string, Float32Array>();
+
+function clickSamples(kind: 'accent' | 'beat'): Float32Array {
+  const hit = clickCache.get(kind);
+  if (hit) return hit;
+  const f = kind === 'accent' ? 1760 : 1175;
+  const d = new Float32Array(Math.floor(SR * 0.05));
+  for (let i = 0; i < d.length; i++) d[i] = Math.sin((2 * Math.PI * f * i) / SR) * Math.exp((-i / SR) * 90);
+  clickCache.set(kind, d);
+  return d;
+}
+
+function eventSamples(e: NoteEvent): Float32Array {
+  if (e.click) return clickSamples(e.click);
+  return recordedNote(e.midi, !!e.bass) ?? pluckSamples(e.midi, e.bass);
+}
+
 /**
  * Mix note events into one buffer. With loopSeconds the buffer is exactly that long and
  * ringing tails wrap around to the start, so it loops without a gap or click.
  */
 export function mix(events: NoteEvent[], loopSeconds?: number): Float32Array {
-  const end = Math.max(0, ...events.map((e) => e.t * SR + pluckSamples(e.midi, e.bass).length));
+  const end = Math.max(0, ...events.map((e) => e.t * SR + eventSamples(e).length));
   const len = loopSeconds ? Math.max(1, Math.round(loopSeconds * SR)) : Math.ceil(end);
   const out = new Float32Array(len);
   for (const e of events) {
-    const p = pluckSamples(e.midi, e.bass);
+    const p = eventSamples(e);
     const start = Math.round(e.t * SR);
     for (let i = 0; i < p.length; i++) {
       const at = start + i;
@@ -80,10 +100,9 @@ export function toWav(samples: Float32Array): Uint8Array {
   str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
   str(36, 'data'); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) {
-    const x = Math.tanh(samples[i] * 1.2);
-    v.setInt16(44 + i * 2, Math.round(x * 32000), true);
-  }
+  /* WAV is little-endian, like every phone this runs on; a typed array is much faster than DataView. */
+  const pcm = new Int16Array(buf, 44, n);
+  for (let i = 0; i < n; i++) pcm[i] = Math.tanh(samples[i] * 1.2) * 32000;
   return new Uint8Array(buf);
 }
 
@@ -101,7 +120,8 @@ function source(wav: Uint8Array): string {
   return file.uri;
 }
 
-function start(samples: Float32Array, loop = false): AudioPlayer | null {
+/** Makes a player that is ready to play but not started. */
+function prepare(samples: Float32Array, loop = false): AudioPlayer | null {
   try {
     if (!modeSet) {
       modeSet = true;
@@ -110,27 +130,25 @@ function start(samples: Float32Array, loop = false): AudioPlayer | null {
     }
     const player = createAudioPlayer({ uri: source(toWav(samples)) });
     player.loop = loop;
-    player.play();
     live.add(player);
-    if (!loop) {
-      const ms = (samples.length / SR) * 1000 + 400;
-      setTimeout(() => release(player), ms);
-    }
     return player;
   } catch {
     return null;
   }
 }
 
+function start(samples: Float32Array): AudioPlayer | null {
+  const player = prepare(samples);
+  if (!player) return null;
+  player.play();
+  setTimeout(() => release(player), (samples.length / SR) * 1000 + 400);
+  return player;
+}
+
 function release(player: AudioPlayer) {
   if (!live.has(player)) return;
   live.delete(player);
   try { player.pause(); player.remove(); } catch { /* already gone */ }
-}
-
-/** One note (neck taps). */
-export function playNote(midi: number, bass = false) {
-  start(mix([{ midi, t: 0, vol: 0.5, bass }]));
 }
 
 /** A chord, strummed low to high (guitar) or picked one by one (bass). */
@@ -144,10 +162,17 @@ export function playRun(midis: number[], bass = false) {
   start(mix(midis.map((midi, i) => ({ midi, t: i * 0.24, vol: 0.5, bass }))));
 }
 
-/** A looping progression. Returns a handle with stop() and the current bar from the play head. */
+/** A looping progression. Returns a handle with stop() and the chord under the play head. */
 export interface Loop {
   stop: () => void;
-  bar: () => number;
+  /** Index of the chord playing now, or -1 during the count-in. */
+  index: () => number;
+}
+
+/** One chord of a progression: its notes and how many bars it lasts (0.5, 1, 2 or 4). */
+export interface LoopChord {
+  midis: number[];
+  bars: number;
 }
 
 /** Seconds per bar and the beats where the bass picks, for a time signature (tempo = quarter notes per minute). */
@@ -160,27 +185,80 @@ export function barTiming(bpm: number, timeSig = '4/4') {
   return { barLen: beat * n, beat, accents };
 }
 
-export function playLoop(bars: number[][], bpm: number, bass = false, timeSig = '4/4'): Loop | null {
-  if (!bars.length) return null;
+/** Every note and click of one pass through the progression, plus where each chord starts (seconds). */
+export function loopEvents(chords: LoopChord[], bpm: number, bass = false, timeSig = '4/4', click = false) {
   const { barLen, beat, accents } = barTiming(bpm, timeSig);
   const events: NoteEvent[] = [];
-  bars.forEach((midis, b) => {
-    const t0 = b * barLen;
+  const starts: number[] = [];
+  let at = 0;
+  for (const { midis, bars } of chords) {
+    starts.push(at);
     const sorted = midis.slice().sort((a, c) => a - c);
-    sorted.forEach((midi, i) => events.push({ midi, t: t0 + i * 0.025, vol: bass ? 0.14 : 0.28, bass }));
-    if (bass && sorted.length) {
-      /* Bass: also pick the lowest note on the strong beats, so the groove is audible. */
-      accents.forEach((a) => events.push({ midi: sorted[0], t: t0 + a * beat, vol: 0.5, bass: true }));
+    /* A chord longer than a bar is struck again on every bar, so it never dies away. */
+    for (let left = bars, t0 = at; left > 0; left -= 1, t0 += barLen) {
+      const len = Math.min(1, left) * barLen;
+      sorted.forEach((midi, i) => events.push({ midi, t: t0 + i * 0.025, vol: bass ? 0.14 : 0.28, bass }));
+      if (bass && sorted.length) {
+        /* Bass: also pick the lowest note on the strong beats, so the groove is audible. */
+        accents.filter((a) => a * beat < len - 1e-6).forEach((a) => events.push({ midi: sorted[0], t: t0 + a * beat, vol: 0.5, bass: true }));
+      }
     }
-  });
-  const total = barLen * bars.length;
-  const player = start(mix(events, total), true);
+    at += bars * barLen;
+  }
+  if (click) events.push(...clicks(at, beat, barLen));
+  return { events, starts, total: at };
+}
+
+function clicks(seconds: number, beat: number, barLen: number): NoteEvent[] {
+  const perBar = Math.round(barLen / beat);
+  const out: NoteEvent[] = [];
+  for (let i = 0; i * beat < seconds - 1e-6; i++) out.push({ midi: 0, t: i * beat, vol: 0.35, click: i % perBar === 0 ? 'accent' : 'beat' });
+  return out;
+}
+
+export function playLoop(chords: LoopChord[], bpm: number, opts: { bass?: boolean; timeSig?: string; click?: boolean; countIn?: boolean } = {}): Loop | null {
+  if (!chords.length) return null;
+  const { bass = false, timeSig = '4/4', click = false, countIn = false } = opts;
+  const { events, starts, total } = loopEvents(chords, bpm, bass, timeSig, click);
+  const player = prepare(mix(events, total), true);
   if (!player) return null;
+
+  /* Count-in: one bar of clicks in its own file, then the loop (already loaded) starts right behind it. */
+  let counting: AudioPlayer | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (countIn) {
+    const { barLen, beat } = barTiming(bpm, timeSig);
+    counting = prepare(mix(clicks(barLen, beat, barLen), barLen + 0.5));
+  }
+  if (counting) {
+    const lead = counting;
+    const { barLen } = barTiming(bpm, timeSig);
+    const began = Date.now();
+    lead.play();
+    const wait = () => {
+      /* Follow the audio clock; fall back to the wall clock if the player never reports progress. */
+      const left = lead.currentTime > 0 ? barLen - lead.currentTime : barLen + 0.4 - (Date.now() - began) / 1000;
+      if (left <= 0.004) {
+        counting = null;
+        player.play();
+        release(lead);
+      } else timer = setTimeout(wait, Math.min(left * 1000, 30));
+    };
+    wait();
+  } else player.play();
+
   return {
-    stop: () => release(player),
-    bar: () => {
-      const t = player.currentTime || 0;
-      return Math.floor((t % total) / barLen) % bars.length;
+    stop: () => {
+      clearTimeout(timer);
+      if (counting) release(counting);
+      release(player);
+    },
+    index: () => {
+      if (counting) return -1;
+      const t = (player.currentTime || 0) % total;
+      let i = starts.length - 1;
+      while (i > 0 && starts[i] > t) i--;
+      return i;
     },
   };
 }

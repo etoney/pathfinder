@@ -65,6 +65,6 @@ const st = StyleSheet.create({
     textShadowColor: 'rgba(96,165,250,0.6)',
     textShadowRadius: 10,
   },
-  key: { minWidth: 44, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
+  key: { minWidth: 44, height: 44, paddingHorizontal: 10, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   keyText: { fontFamily: fonts.label, fontSize: 13, color: colors.neonSoft },
 });

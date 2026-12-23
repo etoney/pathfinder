@@ -7,9 +7,9 @@ import { colors, fonts } from '../ui/theme';
 
 /**
  * root: chrome dot. note: neon-blue orb. faint: a scale note outside the chosen shape (dim, still labelled).
- * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder (amber).
+ * ghost: a note outside the scale (small, dim). lit: a note of the chosen chord (cyan). picked: a note tapped in the chord finder (amber).
  */
-export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'picked';
+export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'lit' | 'picked';
 export interface NeckDot {
   string: number;
   fret: number;
@@ -19,13 +19,19 @@ export interface NeckDot {
   ring?: string;
 }
 
-const FRET_W = 56;
-const ROW_H = 36;
 const OPEN_W = 58;
 const TOP = 10;
+const END = 12;
+const NUMBERS = 24;
+
+/** Fret width and string spacing that fit the whole neck into a space. */
+export function neckFit(width: number, height: number, strings: number, frets = FRETS) {
+  return { fretW: (width - OPEN_W - END) / frets, rowH: Math.min(42, (height - TOP - NUMBERS) / strings) };
+}
+
 const INLAYS = [3, 5, 7, 9, 15, 17];
 
-export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusFret }: {
+export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusFret, fretW: FRET_W = 56, rowH: ROW_H = 36 }: {
   tun: number[];
   dots: NeckDot[];
   lefty?: boolean;
@@ -34,10 +40,13 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   onCellPress?: (string: number, fret: number) => void;
   /** When this changes, the neck scrolls so this fret is in the middle of the view. */
   focusFret?: number | null;
+  /** Size of one fret and one string row; see neckFit. */
+  fretW?: number;
+  rowH?: number;
 }) {
   const n = tun.length;
-  const width = OPEN_W + frets * FRET_W + 12;
-  const height = TOP + n * ROW_H + 24;
+  const width = OPEN_W + frets * FRET_W + END;
+  const height = TOP + n * ROW_H + NUMBERS;
   const rowY = (s: number) => TOP + (n - 1 - s) * ROW_H + ROW_H / 2;
   const fretX = (f: number) => {
     const x = f === 0 ? OPEN_W - 20 : OPEN_W + (f - 0.5) * FRET_W;
@@ -49,7 +58,7 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   };
   const boardTop = TOP + 4;
   const boardH = n * ROW_H - 8;
-  const boardX = lefty ? 12 : OPEN_W;
+  const boardX = lefty ? END : OPEN_W;
   const boardW = frets * FRET_W;
   const crest = Math.min(44, boardH - 8);
 
@@ -115,11 +124,11 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
             const cy = rowY(d.string);
             const k = d.kind;
             const r = k === 'ghost' ? 9 : 13;
-            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'faint' ? '#070c1c' : '#060a18';
-            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
+            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'lit' ? '#22d3ee' : k === 'faint' ? '#070c1c' : '#060a18';
+            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'lit' ? '#a5f3fc' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
             const ringW = d.ring ? 2.5 : k === 'picked' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
-            const text = k === 'root' || k === 'picked' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
-            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : null;
+            const text = k === 'root' || k === 'picked' || k === 'lit' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
+            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'lit' ? 'rgba(34,211,238,0.45)' : null;
             return (
               <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
                 {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
@@ -165,9 +174,11 @@ export function scaleDots(opts: {
   inPosition: (s: number, f: number) => boolean;
   /** A shape is chosen: notes outside it go faint, notes inside get its ring colour. */
   position?: { ring?: string } | null;
+  /** A chord to light up: its notes stay bright (root in chrome) and the rest of the scale goes faint. */
+  chord?: { pc: number; tones: number[] } | null;
   frets?: number;
 }): NeckDot[] {
-  const { tun, root, steps, flats, display, inPosition, position } = opts;
+  const { tun, root, steps, flats, display, inPosition, position, chord } = opts;
   const frets = opts.frets ?? FRETS;
   const out: NeckDot[] = [];
   tun.forEach((m, s) => {
@@ -175,13 +186,15 @@ export function scaleDots(opts: {
       const pc = mod12(m + f);
       const iv = mod12(pc - root);
       const deg = steps.indexOf(iv);
-      if (deg < 0) {
+      const inChord = !!chord?.tones.includes(pc);
+      if (deg < 0 && !inChord) {
         /* with All notes the other notes show as small ghosts, like the prototype */
-        if (!position) out.push({ string: s, fret: f, label: noteName(pc, flats), kind: 'ghost' });
+        if (!position && !chord) out.push({ string: s, fret: f, label: noteName(pc, flats), kind: 'ghost' });
         continue;
       }
-      const label = display === 'notes' ? noteName(pc, flats) : display === 'intervals' ? (iv === 0 ? 'R' : scaleIntervalLabel(iv, steps)) : String(deg + 1);
-      if (!inPosition(s, f)) out.push({ string: s, fret: f, label, kind: 'faint' });
+      const label = display === 'notes' ? noteName(pc, flats) : display === 'intervals' ? (iv === 0 ? 'R' : scaleIntervalLabel(iv, steps)) : deg < 0 ? scaleIntervalLabel(iv, steps) : String(deg + 1);
+      if (!inPosition(s, f) || (chord && !inChord)) out.push({ string: s, fret: f, label, kind: 'faint' });
+      else if (chord) out.push({ string: s, fret: f, label, kind: pc === chord.pc ? 'root' : 'lit' });
       else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : 'note', ring: position?.ring });
     }
   });

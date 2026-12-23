@@ -88,6 +88,7 @@ export default function More() {
               <Hint>Version {version} · by Castle Danger Music Company</Hint>
             </View>
           </View>
+          <Hint>Guitar and bass recordings: FluidR3 GM, © 2000-2002, 2008 Frank Wen, used under the MIT license.</Hint>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://castledangermusic.com')} style={st.link}>
             <Text style={st.linkText}>castledangermusic.com</Text>
           </Pressable>

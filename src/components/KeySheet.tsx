@@ -12,7 +12,7 @@ export function KeySheet({ visible, onClose, onDone }: { visible: boolean; onClo
   const { root, scale, set, tap } = useApp();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent supportedOrientations={['portrait', 'landscape']} animationType="slide" onRequestClose={onClose}>
       <Pressable style={st.scrim} onPress={onClose} accessibilityLabel="Close" />
       <View style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <View style={st.head}>

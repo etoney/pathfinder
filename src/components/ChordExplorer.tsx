@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { playChord } from '../audio/sound';
 import { useApp } from '../state/AppState';
 import { noteName, shapeString, voicings, type Chord, type Voicing } from '../theory';
@@ -23,6 +23,8 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
   between?: React.ReactNode;
 }) {
   const { tun, lefty, bass, chordDisplay, tap } = useApp();
+  /* Three shapes per row on every phone size. */
+  const cardW = Math.floor((Math.min(useWindowDimensions().width, 600) - 32 - 16) / 3);
   const [shapes, setShapes] = useState<'All' | 'CAGED'>('All');
   const [showGrid, setShowGrid] = useState(false);
   /* the chosen shape resets whenever the chord, filter or tuning changes */
@@ -105,6 +107,7 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
                 onPress={() => { tap(); setShapeIdx(i); }}
                 onAdd={() => onAdd(chord, x.pos)}
                 onPlay={() => play(x.pos)}
+                width={cardW}
               />
             ))}
           </View>
@@ -122,5 +125,5 @@ const st = StyleSheet.create({
   num: { fontFamily: fonts.label, fontSize: 15, color: colors.muted },
   notes: { fontFamily: fonts.label, fontSize: 15, letterSpacing: 3, color: colors.textSoft },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

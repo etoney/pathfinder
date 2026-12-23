@@ -61,6 +61,6 @@ const st = StyleSheet.create({
   none: { fontFamily: fonts.body, fontSize: 12, color: colors.dim, paddingVertical: 30 },
   foot: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border },
   sep: { width: 1, backgroundColor: colors.border },
-  add: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36 },
+  add: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   addText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.neonSoft },
 });

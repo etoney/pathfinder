@@ -1,0 +1,45 @@
+import { copySong, deleteSong, moveItem, newSong, openSong, readLibrary, restoreSong, startSong, type Library } from '../state/songs';
+
+const chord = (id: string) => ({ id, name: id, num: '', root: 0, ints: [0, 4, 7], pos: [[1, 3]] as [number, number][] });
+const song = (title: string) => newSong({ title, progression: [chord(title)] });
+const lib = (...titles: string[]): Library => {
+  const songs = titles.map(song);
+  return { songs, current: songs[0].id };
+};
+
+describe('saved progressions', () => {
+  it('keeps the progression people made in builds up to 13', () => {
+    const got = openSong(readLibrary({ settings: { title: 'Old song', bpm: 120, progKey: 'A minor', timeSig: '6/8' }, progression: [chord('Am')] }));
+    expect(got).toMatchObject({ title: 'Old song', bpm: 120, progKey: 'A minor', timeSig: '6/8' });
+    expect(got.progression.map((p) => p.name)).toEqual(['Am']);
+  });
+  it('starts with one empty song when nothing was saved', () => {
+    expect(readLibrary({}).songs).toHaveLength(1);
+    expect(openSong(readLibrary({}))).toMatchObject({ title: '', bpm: 92, progression: [] });
+  });
+  it('starting a new song keeps the others and never piles up blanks', () => {
+    const one = startSong(lib('A'));
+    expect(one.songs).toHaveLength(2);
+    expect(openSong(one).progression).toHaveLength(0);
+    expect(startSong(one)).toEqual(one);
+  });
+  it('copies, deletes and restores', () => {
+    const l = lib('A', 'B');
+    const copied = copySong(l, l.songs[1].id);
+    expect(openSong(copied).title).toBe('B copy');
+    expect(copied.songs).toHaveLength(3);
+    const gone = l.songs[0];
+    const left = deleteSong(l, gone.id);
+    expect(openSong(left).title).toBe('B');
+    expect(openSong(restoreSong(left, gone)).title).toBe('A');
+    const only = lib('A');
+    const none = deleteSong(only, only.current);
+    expect(none.songs).toHaveLength(1);
+    expect(restoreSong(none, only.songs[0]).songs).toHaveLength(1);
+  });
+  it('moves a chord to any place', () => {
+    expect(moveItem(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(moveItem(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c']);
+    expect(moveItem(['a', 'b'], 1, 2)).toEqual(['a', 'b']);
+  });
+});
