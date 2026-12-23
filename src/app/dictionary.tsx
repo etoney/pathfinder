@@ -8,6 +8,7 @@ import { sharePdf } from '../pdf/share';
 import { ChordChart } from '../components/ChordChart';
 import { ChordExplorer } from '../components/ChordExplorer';
 import { DictionaryBuilder, useDictionaryChord } from '../components/DictionaryBuilder';
+import { OptionField } from '../ui/OptionField';
 import { PlayIcon } from '../components/PlayIcon';
 import { Fretboard, type NeckDot } from '../components/Fretboard';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -16,10 +17,14 @@ import { INSTRUMENTS, mod12, nameChord, noteName, type FretPos } from '../theory
 import { Hint, Label, Panel, SmallButton } from '../ui/kit';
 import { colors, fonts, glow } from '../ui/theme';
 
+const KEY_NAMES = ['C', 'C♯/D♭', 'D', 'E♭', 'E', 'F', 'F♯/G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const PROG_KEYS = ['None', ...KEY_NAMES.map((k) => k + ' major'), ...KEY_NAMES.map((k) => k + ' minor')];
+const TIME_SIGS = ['4/4', '3/4', '2/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
+
 /** Dictionary: build a progression from any chord (dictionary builder), chords named on the neck, or the key's chords. */
 export default function Dictionary() {
   const app = useApp();
-  const { theory, tun, lefty, bass, bpm, title, progression, set, tap, inst, tuning } = app;
+  const { theory, tun, lefty, bass, bpm, progKey, timeSig, title, progression, set, tap, inst, tuning } = app;
   const dictionary = useDictionaryChord();
   const [selected, setSelected] = useState<string | null>(null);
   /** Neck finder: one fret per string, -1 = not played. Adding a chord does NOT clear it. */
@@ -51,11 +56,11 @@ export default function Dictionary() {
   useEffect(() => {
     if (!playing) return;
     loopRef.current?.stop();
-    loopRef.current = playLoop(barsMidi, bpm, bass);
+    loopRef.current = playLoop(barsMidi, bpm, bass, timeSig);
     if (!loopRef.current) return;
     const id = setInterval(() => setCurBar(loopRef.current ? loopRef.current.bar() : -1), 80);
     return () => clearInterval(id);
-  }, [playing, barsMidi, bpm, bass]);
+  }, [playing, barsMidi, bpm, bass, timeSig]);
   /* Stop when leaving the page. */
   useFocusEffect(useCallback(() => () => stop(), [stop]));
   const togglePlay = () => {
@@ -79,6 +84,8 @@ export default function Dictionary() {
         tun,
         bass,
         bpm,
+        timeSig,
+        keyName: progKey === 'None' ? undefined : progKey,
         inst: I.name + ' · ' + (I.tunings[tuning] ?? I.tunings[0]).name,
       });
       const how = await sharePdf(bytes, pdfFileName(ttl), ttl + ' chord chart');
@@ -154,6 +161,10 @@ export default function Dictionary() {
               <Pressable accessibilityLabel="Faster" onPress={() => set({ bpm: Math.min(240, bpm + 2) })} style={st.step}><Text style={st.stepText}>+</Text></Pressable>
             </View>
           </Panel>
+        </View>
+        <View style={st.row}>
+          <OptionField label="Key" value={progKey} options={PROG_KEYS} onChange={(k) => { tap(); set({ progKey: k }); }} />
+          <OptionField label="Time signature" value={timeSig} options={TIME_SIGS} onChange={(x) => { tap(); set({ timeSig: x }); }} />
         </View>
         {progression.length === 0 ? (
           <Hint>Empty. Add a chord from the dictionary or the neck above.</Hint>

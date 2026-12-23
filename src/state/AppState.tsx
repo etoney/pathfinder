@@ -31,6 +31,10 @@ export interface Settings {
   chordLevel: ChordLevel;
   bpm: number;
   title: string;
+  /** The progression's own key on Dictionary ('None' or e.g. 'A minor'); separate from the app key. */
+  progKey: string;
+  /** Time signature of the progression, e.g. '4/4'. */
+  timeSig: string;
 }
 
 const DEFAULTS: Settings = {
@@ -45,6 +49,8 @@ const DEFAULTS: Settings = {
   chordLevel: 0,
   bpm: 92,
   title: '',
+  progKey: 'None',
+  timeSig: '4/4',
 };
 
 interface AppStateValue extends Settings {

@@ -150,18 +150,27 @@ export interface Loop {
   bar: () => number;
 }
 
-export function playLoop(bars: number[][], bpm: number, bass = false): Loop | null {
+/** Seconds per bar and the beats where the bass picks, for a time signature (tempo = quarter notes per minute). */
+export function barTiming(bpm: number, timeSig = '4/4') {
+  const [num, den] = timeSig.split('/').map(Number);
+  const beat = (60 / bpm) * (4 / (den || 4));
+  const n = num || 4;
+  /* compound meters (6/8, 9/8, 12/8) group in threes; others accent beat 1 and the middle */
+  const accents = den === 8 && n % 3 === 0 ? Array.from({ length: n / 3 }, (_, i) => i * 3) : [0, ...(n >= 4 ? [Math.floor(n / 2)] : [])];
+  return { barLen: beat * n, beat, accents };
+}
+
+export function playLoop(bars: number[][], bpm: number, bass = false, timeSig = '4/4'): Loop | null {
   if (!bars.length) return null;
-  const beat = 60 / bpm;
-  const barLen = beat * 4;
+  const { barLen, beat, accents } = barTiming(bpm, timeSig);
   const events: NoteEvent[] = [];
   bars.forEach((midis, b) => {
     const t0 = b * barLen;
     const sorted = midis.slice().sort((a, c) => a - c);
     sorted.forEach((midi, i) => events.push({ midi, t: t0 + i * 0.025, vol: bass ? 0.14 : 0.28, bass }));
     if (bass && sorted.length) {
-      /* Bass: also pick the lowest note on beats 1 and 3, so the groove is audible. */
-      events.push({ midi: sorted[0], t: t0, vol: 0.5, bass: true }, { midi: sorted[0], t: t0 + 2 * beat, vol: 0.5, bass: true });
+      /* Bass: also pick the lowest note on the strong beats, so the groove is audible. */
+      accents.forEach((a) => events.push({ midi: sorted[0], t: t0 + a * beat, vol: 0.5, bass: true }));
     }
   });
   const total = barLen * bars.length;

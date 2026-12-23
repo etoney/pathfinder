@@ -1,4 +1,4 @@
-import { SR, mix, pluckSamples, toWav } from '../audio/sound';
+import { SR, barTiming, mix, pluckSamples, toWav } from '../audio/sound';
 import { chartPDF, pdfFileName } from '../pdf/chartPdf';
 jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: async () => {} }));
 jest.mock('expo-file-system', () => ({ File: class {}, Paths: { cache: '/cache' } }));
@@ -23,6 +23,16 @@ describe('sound', () => {
   it('pluck length matches the prototype', () => {
     expect(pluckSamples(64).length).toBe(Math.floor(SR * 1.7));
     expect(pluckSamples(28, true).length).toBe(Math.floor(SR * 2));
+  });
+});
+
+describe('time signatures', () => {
+  it('sizes bars from the time signature (tempo in quarter notes)', () => {
+    expect(barTiming(60, '4/4').barLen).toBeCloseTo(4);
+    expect(barTiming(60, '3/4').barLen).toBeCloseTo(3);
+    expect(barTiming(60, '6/8').barLen).toBeCloseTo(3);
+    expect(barTiming(60, '6/8').accents).toEqual([0, 3]);
+    expect(barTiming(60, '7/8').barLen).toBeCloseTo(3.5);
   });
 });
 
