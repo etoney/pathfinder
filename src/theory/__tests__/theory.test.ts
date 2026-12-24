@@ -1,5 +1,5 @@
 import {
-  ALL_DICT_ENTRIES, DICT, INSTRUMENTS, STANDARD_GUITAR, buildEntry, builderOptions, defaultVoicing, dictChord, keyTheory,
+  ALL_DICT_ENTRIES, BUILDER_QUALITIES, DICT, INSTRUMENTS, STANDARD_GUITAR, buildEntry, builderOptions, builtChord, chordParts, defaultVoicing, dictChord, keyTheory,
   SCALES, SCALE_GROUPS, nameChord, scalePositions, shapeString, spellTone, voicings,
 } from '..';
 
@@ -136,5 +136,18 @@ describe('exotic and Ethiopian scales', () => {
   it('E Phrygian dominant has the Spanish chords', () => {
     const s = SCALES.findIndex((x) => x.name.startsWith('Phrygian dominant'));
     expect(keyTheory(4, s, 1).chords.map((c) => c.name)).toEqual(['E7', 'Fmaj7', 'G#dim7', 'Am(maj7)', 'Bm7b5', 'Cmaj7#5', 'Dm7']);
+  });
+});
+
+describe('chord builder', () => {
+  it('describes every chord it can build, and the chords of the common scales', () => {
+    BUILDER_QUALITIES.forEach((_, q) => builderOptions(q, 'None').s7.forEach((s7) => {
+      const { ints } = builtChord({ root: 0, q, s7, ex: 'None', al: 'None', bass: 'Root' });
+      expect(builtChord({ root: 0, bass: 'Root', ...chordParts(ints)! }).ints).toEqual(ints);
+    }));
+    for (const level of [0, 1] as const) {
+      for (let scale = 0; scale < 9; scale++) keyTheory(0, scale, level).chords.forEach((c) => expect({ name: c.name, parts: chordParts(c.ints) !== null }).toEqual({ name: c.name, parts: true }));
+    }
+    expect(chordParts([0, 4, 8, 10])).toEqual({ q: 3, s7: '7', ex: 'None', al: 'None' });
   });
 });

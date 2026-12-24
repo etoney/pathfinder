@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { INSTRUMENTS, keyTheory, type ChordLevel, type InstrumentId, type KeyTheory } from '../theory';
+import { INSTRUMENTS, keyTheory, type BuiltChord, type ChordLevel, type InstrumentId, type KeyTheory } from '../theory';
 import {
   copySong, deleteSong, editSong, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, songTitle, startSong,
   type Library, type ProgressionChord, type Song, type SongInfo,
@@ -74,9 +74,9 @@ interface AppStateValue extends Settings, SongInfo {
   selectChord: (id: string | null) => void;
   setBars: (id: string, bars: number) => void;
   clearProgression: () => void;
-  /** Chord opened on the Chords page (index into the key chords), set from other pages. */
-  focusChord: number;
-  setFocusChord: (i: number) => void;
+  /** The chord on show on Chords: an index into the key chords, or a chord made in the builder. */
+  shownChord: number | BuiltChord;
+  showChord: (c: number | BuiltChord) => void;
   toast: Toast | null;
   hideToast: () => void;
   tap: () => void;
@@ -89,7 +89,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [library, setLibrary] = useState<Library>(newLibrary);
   const [toast, setToast] = useState<Toast | null>(null);
-  const [focusChord, setFocusChord] = useState(0);
+  const [shownChord, showChord] = useState<number | BuiltChord>(0);
   const [selectedChord, selectChord] = useState<string | null>(null);
   const loaded = useRef(false);
 
@@ -183,15 +183,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         edit(() => []);
         say({ text: 'Progression cleared', undo: () => edit(() => progression) });
       },
-      focusChord,
-      setFocusChord,
+      shownChord,
+      showChord,
       selectedChord,
       selectChord,
       toast,
       hideToast,
       tap,
     };
-  }, [settings, set, theory, library, focusChord, selectedChord, toast, hideToast, tap]);
+  }, [settings, set, theory, library, shownChord, selectedChord, toast, hideToast, tap]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

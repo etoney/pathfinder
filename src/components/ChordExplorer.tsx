@@ -11,22 +11,19 @@ import { PlayIcon } from './PlayIcon';
 
 /**
  * The big chord card (name, play, notes, All/CAGED shapes, chart, shape stepper, + Add) and the grid
- * of every voicing. Used for key chords on Chords and for dictionary chords on Dictionary.
+ * of every voicing.
  */
-export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }: {
+export function ChordExplorer({ chord, flats, onAdd, between }: {
   chord: Chord;
   flats: boolean;
   onAdd: (c: Chord, pos: Voicing['pos']) => void;
-  /** Hide the voicing grid behind a "Show all shapes" button (keeps long pages short). */
-  collapsibleGrid?: boolean;
-  /** Shown between the big chord card and the voicing grid (Chords puts the key chords here). */
+  /** Shown between the big chord card and the voicing grid. */
   between?: React.ReactNode;
 }) {
   const { tun, lefty, bass, chordDisplay, tap } = useApp();
   /* Three shapes per row on every phone size. */
   const cardW = Math.floor((Math.min(useWindowDimensions().width, 600) - 32 - 16) / 3);
   const [shapes, setShapes] = useState<'All' | 'CAGED'>('All');
-  const [showGrid, setShowGrid] = useState(false);
   /* the chosen shape resets whenever the chord, filter or tuning changes */
   const [shapePick, setShapePick] = useState({ key: '', idx: 0 });
 
@@ -46,7 +43,6 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
     tap();
     playChord(pos && pos.length ? pos.map(([s, f]) => tun[s] + f) : chord.ints.map((i) => 48 + chord.pc + i), bass);
   };
-  const gridOpen = !collapsibleGrid || showGrid;
 
   return (
     <>
@@ -86,12 +82,9 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
       </View>
 
       {between}
-      {list.length > 1 && collapsibleGrid ? (
-        <SmallButton title={showGrid ? 'Hide shapes' : `Show all ${list.length} shapes`} onPress={() => { tap(); setShowGrid(!showGrid); }} />
-      ) : null}
-      {list.length > 1 && gridOpen ? (
+      {list.length > 1 ? (
         <>
-          {!collapsibleGrid ? <Label>Voicings</Label> : null}
+          <Label>All shapes</Label>
           <View style={st.grid}>
             {list.map((x, i) => (
               <ChordCard

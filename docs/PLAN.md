@@ -57,7 +57,11 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 - Recorded guitar and bass (`assets/sounds`, made by `tool/sounds/render.py` from FluidR3 GM, MIT); the guitar is nylon-string from build 18.
 
 **Build 18: separate pages**
-- Tabs: Scales, Chords, Dictionary, Tap, Progressions. Home opens from the crest, Settings from the gear.
+- Home opens from the crest, Settings from the gear.
+
+**Build 19: one Chords page**
+- Chords and Dictionary are one page: big chart, the key's chords (triads, 7ths, 9ths), a builder for any chord, all shapes.
+- Tabs: Scales, Chords, Tap, Progressions.
 
 **M4: store**
 - App Store listing (name check, screenshots, privacy "no data collected"), Android build.

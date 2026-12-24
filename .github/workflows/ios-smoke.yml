@@ -55,7 +55,7 @@ jobs:
           sleep 20
           say "after launch: $(app), load $(sysctl -n vm.loadavg)"
           for round in 1 2 3; do
-            for page in scales chords dictionary tap progressions more "" scales chords; do
+            for page in scales chords tap progressions more "" scales chords; do
               [ "$(date +%s)" -gt "$stop" ] && { say "stopped after 10 minutes"; break 2; }
               slow=""
               limit 30 xcrun simctl openurl "$UDID" "pathfinder:///$page" || slow="openurl timed out"

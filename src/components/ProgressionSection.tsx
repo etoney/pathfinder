@@ -80,7 +80,6 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
           <Label>Add chords from</Label>
           <View style={st.row}>
             <SmallButton title="Chords" onPress={() => { tap(); router.navigate('/chords'); }} style={{ flex: 1 }} />
-            <SmallButton title="Dictionary" onPress={() => { tap(); router.navigate('/dictionary'); }} style={{ flex: 1 }} />
             <SmallButton title="Tap" onPress={() => { tap(); router.navigate('/tap'); }} style={{ flex: 1 }} />
           </View>
           <Hint>Press + Add on any chord and it shows up here.</Hint>

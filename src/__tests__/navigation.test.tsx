@@ -16,7 +16,7 @@ it('switches between all pages without errors', async () => {
   await renderRouter(path.resolve(__dirname, '../app'), { initialUrl: '/' });
   await act(async () => { jest.advanceTimersByTime(2000); });
   for (let round = 0; round < 3; round++) {
-    for (const [tab, text] of [['scales', 'Chords in this key'], ['chords', 'Chord type'], ['dictionary', 'Quality'], ['tap', 'Tap the neck'], ['progressions', 'Add chords from']]) {
+    for (const [tab, text] of [['scales', 'Chords in this key'], ['chords', 'Any chord'], ['tap', 'Tap the neck'], ['progressions', 'Add chords from']]) {
       await act(async () => { fireEvent.press(screen.getByTestId(`tab-${tab}`)); });
       await act(async () => { jest.advanceTimersByTime(500); });
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
@@ -63,4 +63,12 @@ it('switches between all pages without errors', async () => {
   expect(screen.getByText('F added after Am')).toBeTruthy();
   await press('Add G to progression');
   expect(screen.getByLabelText('Edit progression: Am, F, G, C')).toBeTruthy();
+
+  /* The key's first chord is on show on Chords. The builder describes it and can change it. */
+  await adds('chords', '');
+  expect(screen.getAllByLabelText('Play Am').length).toBeGreaterThan(0);
+  expect(screen.getByLabelText('Quality: Minor')).toBeTruthy();
+  await press('7th: None');
+  await act(async () => { fireEvent.press(screen.getByText('maj7')); });
+  expect(screen.getAllByLabelText('Play Am(maj7)').length).toBeGreaterThan(0);
 }, 120000); // slow on the CI Mac runner
