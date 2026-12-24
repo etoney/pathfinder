@@ -27,7 +27,7 @@ export function SongPicker() {
             <Text style={st.title}>Progressions</Text>
             <SmallButton title="Done" accent onPress={close} />
           </View>
-          <Hint>Everything is saved as you go.</Hint>
+          <Hint>{songs.length ? 'Everything is saved as you go.' : 'Nothing saved yet. A progression is saved here as soon as you add a chord or a title.'}</Hint>
           <ScrollView contentContainerStyle={{ gap: 8 }}>
             {songs.map((x) => (
               <View key={x.id} style={[st.item, x.id === songId && st.itemOn]}>

@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Platform } from 'react-native';
 import { INSTRUMENTS, keyTheory, type BuiltChord, type InstrumentId, type KeyTheory } from '../theory';
 import {
-  copySong, deleteSong, editSong, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, songTitle, startSong,
+  copySong, deleteSong, editSong, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, savedSongs, songTitle, startSong,
   type Library, type ProgressionChord, type Song, type SongInfo,
 } from './songs';
 
@@ -56,6 +56,7 @@ interface AppStateValue extends Settings, SongInfo {
   /** The open progression. Its title, tempo, key and time signature are on this object too. */
   progression: ProgressionChord[];
   songId: string;
+  /** The saved progressions; a blank one is not listed. */
   songs: Song[];
   setSong: (patch: Partial<SongInfo>) => void;
   startSong: () => void;
@@ -140,7 +141,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       bass: inst.bass,
       ...info,
       songId,
-      songs: library.songs,
+      songs: savedSongs(library),
       setSong: (patch) => setLibrary((l) => editSong(l, songId, (x) => ({ ...x, ...patch }))),
       startSong: () => { setToast(null); setLibrary(startSong); },
       openSong: (id) => { setToast(null); setLibrary((l) => ({ ...l, current: id })); },

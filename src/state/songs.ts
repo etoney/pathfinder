@@ -54,6 +54,9 @@ export const songTitle = (song: SongInfo) => song.title.trim() || 'My progressio
 
 const isBlank = (song: Song) => !song.progression.length && !song.title.trim();
 
+/** What the saved list shows. A blank page is always there to write on, but it is not a saved progression. */
+export const savedSongs = (lib: Library): Song[] => lib.songs.filter((x) => !isBlank(x));
+
 /** Reads the library from saved state. Builds up to 13 kept a single progression, with its title and tempo in settings. */
 export function readLibrary(saved: { library?: Library; settings?: Partial<SongInfo>; progression?: ProgressionChord[] }): Library {
   if (saved.library?.songs?.length) {
@@ -89,10 +92,10 @@ export function copySong(lib: Library, id: string): Library {
   return { songs: [song, ...lib.songs], current: song.id };
 }
 
+/** Deleting the open song leaves a blank page, so it is clear that it is gone. */
 export function deleteSong(lib: Library, id: string): Library {
-  const songs = lib.songs.filter((x) => x.id !== id);
-  if (!songs.length) return newLibrary();
-  return { songs, current: lib.current === id ? songs[0].id : lib.current };
+  const left = { ...lib, songs: lib.songs.filter((x) => x.id !== id) };
+  return lib.current === id ? startSong(left) : left;
 }
 
 /** Puts a deleted song back and opens it. */

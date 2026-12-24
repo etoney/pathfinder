@@ -71,4 +71,11 @@ it('switches between all pages without errors', async () => {
   await press('7th: None');
   await act(async () => { fireEvent.press(screen.getByText('maj7')); });
   expect(screen.getAllByLabelText('Play Am(maj7)').length).toBeGreaterThan(0);
+
+  /* Deleting the only progression empties the saved list. */
+  await adds('progressions', '');
+  await act(async () => { fireEvent.press(screen.getByText('Saved progressions (1)')); });
+  await press('Delete My progression');
+  expect(screen.getByText('My progression deleted')).toBeTruthy();
+  expect(screen.getByText('Saved progressions (0)')).toBeTruthy();
 }, 120000); // slow on the CI Mac runner

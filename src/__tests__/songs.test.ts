@@ -1,4 +1,4 @@
-import { copySong, deleteSong, moveItem, newSong, openSong, readLibrary, restoreSong, startSong, type Library } from '../state/songs';
+import { copySong, deleteSong, moveItem, newSong, openSong, readLibrary, restoreSong, savedSongs, startSong, type Library } from '../state/songs';
 
 const chord = (id: string) => ({ id, name: id, num: '', root: 0, ints: [0, 4, 7], pos: [[1, 3]] as [number, number][] });
 const song = (title: string) => newSong({ title, progression: [chord(title)] });
@@ -30,12 +30,15 @@ describe('saved progressions', () => {
     expect(copied.songs).toHaveLength(3);
     const gone = l.songs[0];
     const left = deleteSong(l, gone.id);
-    expect(openSong(left).title).toBe('B');
+    expect(savedSongs(left).map((x) => x.title)).toEqual(['B']);
+    expect(openSong(left)).toMatchObject({ title: '', progression: [] });
+    expect(deleteSong(l, l.songs[1].id).current).toBe(gone.id);
     expect(openSong(restoreSong(left, gone)).title).toBe('A');
     const only = lib('A');
     const none = deleteSong(only, only.current);
-    expect(none.songs).toHaveLength(1);
-    expect(restoreSong(none, only.songs[0]).songs).toHaveLength(1);
+    expect(savedSongs(none)).toHaveLength(0);
+    expect(savedSongs(readLibrary({ library: none }))).toHaveLength(0);
+    expect(restoreSong(none, only.songs[0]).songs).toEqual(only.songs);
   });
   it('moves a chord to any place', () => {
     expect(moveItem(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
