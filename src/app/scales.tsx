@@ -7,10 +7,11 @@ import { FullNeck, FullNeckButton } from '../components/FullNeck';
 import { KeySheet } from '../components/KeySheet';
 import { ScaleTitle } from '../components/ScaleTitle';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { ShapePicker } from '../components/ShapePicker';
 import { useApp } from '../state/AppState';
 import { playChord, playRun } from '../audio/sound';
 import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, scalePositions, type ScalePosition } from '../theory';
-import { Hint, Label, Pill, SmallButton } from '../ui/kit';
+import { Hint, Label, SmallButton } from '../ui/kit';
 import { useLandscape } from '../ui/orientation';
 import { colors } from '../ui/theme';
 
@@ -46,20 +47,12 @@ export default function Scales() {
     playChord(pos2 ? pos2.pos.map(([s, f]) => tun[s] + f) : c.ints.map((i) => 48 + c.pc + i), bass);
   };
 
-  const shapes = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
-      <Pill title="All notes" on={!pos} onPress={() => setPosId(null)} />
-      {positions.map((p) => (
-        <Pill key={p.id} title={p.title} dot={p.color} on={p.id === posId} onPress={() => { tap(); setPosId(p.id); }} />
-      ))}
-    </ScrollView>
-  );
   const playButton = <SmallButton accent title="▶  Play scale" onPress={playScale} />;
 
   if (landscape) {
     return (
       <FullNeck title={`${noteName(root, tri.flats)} ${sc.name}`} tun={tun} dots={dots} lefty={lefty}>
-        {shapes}
+        <ShapePicker row positions={positions} selected={pos} onSelect={setPosId} />
         {playButton}
       </FullNeck>
     );
@@ -71,7 +64,7 @@ export default function Scales() {
       <ScrollView contentContainerStyle={st.page}>
         <ScaleTitle onChange={() => setKeyOpen(true)} />
 
-        {shapes}
+        <ShapePicker positions={positions} selected={pos} onSelect={setPosId} />
 
         <View style={st.neck}>
           <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} />

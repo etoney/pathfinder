@@ -37,14 +37,14 @@ export function Pill({ title, on, onPress, dot, style }: { title: string; on?: b
   );
 }
 
-export function Segmented<T extends string | number>({ options, value, onChange, style }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; style?: StyleProp<ViewStyle> }) {
+export function Segmented<T extends string | number>({ options, value, onChange, style }: { options: { value: T; label: string; /** Share of the width, for labels of uneven length (default 1). */ flex?: number }[]; value: T; onChange: (v: T) => void; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[s.seg, style]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[s.segItem, on && s.segOn]}>
-            <Text style={[s.segText, on && { color: '#fff' }]}>{o.label}</Text>
+          <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[s.segItem, o.flex ? { flex: o.flex } : null, on && s.segOn]}>
+            <Text style={[s.segText, on && { color: '#fff' }]} numberOfLines={1}>{o.label}</Text>
           </Pressable>
         );
       })}

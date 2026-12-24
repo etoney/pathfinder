@@ -4,12 +4,15 @@ import { mod12 } from './notes';
 
 export interface ScalePosition {
   id: string;
-  title: string;
+  /** Shape letter (CAGED) or pattern number: the scale degree the pattern starts on. */
+  name: string;
   kind: 'caged' | 'nps';
   lo: number;
   hi: number;
   /** CAGED colour. */
   color?: string;
+  /** Notes on each string, for 'nps' patterns: 3, or 2 for five-note scales. */
+  perString?: number;
   /** For 3nps / box patterns: the exact "string:fret" cells in the pattern. */
   keys?: Set<string>;
 }
@@ -36,7 +39,7 @@ export function scalePositions(root: number, scale: number, tun: number[], inst:
       if (lo === 11) { lo -= 12; hi -= 12; } /* a window starting at fret -1 is the open shape */
       while (hi > FRETS) { lo -= 12; hi -= 12; }
       if (lo < 0) lo = 0;
-      out.push({ id: 'c' + i, title: sh[0] + ' shape', color: sh[3], lo, hi, kind: 'caged' });
+      out.push({ id: 'c' + i, name: sh[0], color: sh[3], lo, hi, kind: 'caged' });
     });
     out.sort((x, y) => x.lo - y.lo);
   }
@@ -73,7 +76,7 @@ export function scalePositions(root: number, scale: number, tun: number[], inst:
       if (!set) continue;
       const keys = new Set(set.map((x) => x[0] + ':' + x[1]));
       const fs = set.map((x) => x[1]);
-      npsOut.push({ id: 'n' + p, title: (nps === 3 ? '3nps ' : 'Box ') + (p + 1), keys, lo: Math.min(...fs), hi: Math.max(...fs), kind: 'nps' });
+      npsOut.push({ id: 'n' + p, name: String(p + 1), perString: nps, keys, lo: Math.min(...fs), hi: Math.max(...fs), kind: 'nps' });
     }
     npsOut.sort((x, y) => x.lo - y.lo || x.hi - y.hi);
     out = out.concat(npsOut);

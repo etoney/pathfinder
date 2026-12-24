@@ -10,7 +10,7 @@ import { GradientTitle, Label } from '../ui/kit';
 import { colors, fonts, glow } from '../ui/theme';
 
 const TILES: { route: '/scales' | '/chords' | '/dictionary' | '/more'; title: string; sub: string; icon: string }[] = [
-  { route: '/scales', title: 'Scales', sub: 'Scales and modes on the neck, CAGED and 3-per-string', icon: 'M7 7h10v10H7zM7 10.3h10M7 13.6h10M10.3 7v10M13.6 7v10' },
+  { route: '/scales', title: 'Scales', sub: 'Scales and modes on the neck, CAGED and 3 notes per string', icon: 'M7 7h10v10H7zM7 10.3h10M7 13.6h10M10.3 7v10M13.6 7v10' },
   { route: '/chords', title: 'Chords', sub: 'Charts for every chord in the key', icon: 'M8 6h8M8 6v12M10.7 6v12M13.3 6v12M16 6v12M8 10h8M8 14h8' },
   { route: '/dictionary', title: 'Dictionary', sub: 'Look up any chord and build a progression', icon: 'M6.5 8c0-.6.4-1 1-1H11.5v10H7.5c-.6 0-1-.4-1-1zM17.5 8c0-.6-.4-1-1-1H12.5v10H16.5c.6 0 1-.4 1-1z' },
   { route: '/more', title: 'Instrument', sub: '', icon: 'M6 9h12M6 15h12M9 7v4M15 13v4' },

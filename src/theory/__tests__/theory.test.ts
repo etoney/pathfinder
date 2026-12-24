@@ -99,7 +99,7 @@ describe('neck chord namer', () => {
 describe('scale positions', () => {
   it('puts every CAGED shape at its lowest playable spot (C major C shape = frets 0-3)', () => {
     const p = scalePositions(C, 0, STANDARD_GUITAR, 'g6', 0);
-    const cShape = p.find((x) => x.title === 'C shape')!;
+    const cShape = p.find((x) => x.kind === 'caged' && x.name === 'C')!;
     expect([cShape.lo, cShape.hi]).toEqual([0, 3]);
     const caged = p.filter((x) => x.kind === 'caged').map((x) => x.lo);
     expect(caged).toEqual([...caged].sort((a, b) => a - b));
