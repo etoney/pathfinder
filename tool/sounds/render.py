@@ -13,7 +13,7 @@ import numpy as np
 SR, SLOT, STEP, GAP = 32000, 2.4, 3, 4.0
 OUT = Path(__file__).resolve().parents[2] / 'assets' / 'sounds'
 # name: (GM program, first MIDI note, number of notes)
-SETS = {'guitar': (27, 27, 21), 'bass': (33, 23, 15)}
+SETS = {'guitar': (24, 27, 21), 'bass': (33, 23, 15)}
 
 
 def varlen(n):
@@ -49,6 +49,20 @@ def tune(s, note):
     return np.interp(np.arange(0, len(s) - 1, 2 ** (-cents / 1200)), np.arange(len(s)), s), cents
 
 
+def even_decay(s, note):
+    """Evens out how long the notes ring: the SoundFont's nylon notes die away at very different speeds from
+    one to the next. Each is steered to a fade that gets smoothly faster up the neck, as on a real guitar."""
+    hop = SR // 100
+    level = np.sqrt(np.convolve(s ** 2, np.ones(8 * hop) / (8 * hop), 'same')[::hop]) + 1e-9
+    t = np.arange(len(level)) * hop / SR
+    db = 20 * np.log10(level)
+    rate = 6 + 18 * (note - 27) / 60  # dB per second
+    lift = np.clip(np.interp(0.12, t, db) - rate * (t - 0.12) - db, -8, 14)
+    lift[t < 0.12] = 0
+    lift = np.convolve(np.pad(lift, 10, 'edge'), np.ones(21) / 21, 'valid')
+    return s * 10 ** (np.interp(np.arange(len(s)) / SR, t, lift) / 20)
+
+
 for name, (program, first, count) in SETS.items():
     with tempfile.TemporaryDirectory() as d:
         mid, wav = Path(d, 'n.mid'), Path(d, 'n.wav')
@@ -64,6 +78,8 @@ for name, (program, first, count) in SETS.items():
         on = np.argmax(np.abs(s) > np.abs(s).max() * 0.05)  # trim the silence before the pluck
         s, cents = tune(s[max(0, on - 32):], first + i * STEP)
         fixed.append(round(cents, 1))
+        if name == 'guitar':
+            s = even_decay(s, first + i * STEP)
         s = s[:n].copy()
         s /= np.sqrt((s[:SR // 2] ** 2).mean())  # even loudness from note to note
         fade = int(0.35 * SR)

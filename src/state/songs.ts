@@ -19,7 +19,7 @@ export interface Song {
   id: string;
   title: string;
   bpm: number;
-  /** The progression's own key on Dictionary ('None' or e.g. 'A minor'); separate from the app key. */
+  /** The progression's own key on Progressions ('None' or e.g. 'A minor'); separate from the app key. */
   progKey: string;
   /** Time signature, e.g. '4/4'. */
   timeSig: string;

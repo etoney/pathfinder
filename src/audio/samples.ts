@@ -21,7 +21,7 @@ interface SampleSet {
 }
 
 const sets: Record<'guitar' | 'bass', SampleSet> = {
-  guitar: { first: 27, gain: 2.6, pcm: null },
+  guitar: { first: 27, gain: 3.7, pcm: null },
   bass: { first: 23, gain: 1.4, pcm: null },
 };
 

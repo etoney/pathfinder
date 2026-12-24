@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -19,14 +20,11 @@ const KEY_NAMES = ['C', 'C♯/D♭', 'D', 'E♭', 'E', 'F', 'F♯/G♭', 'G', 'A
 const PROG_KEYS = ['None', ...KEY_NAMES.map((k) => k + ' major'), ...KEY_NAMES.map((k) => k + ' minor')];
 const TIME_SIGS = ['4/4', '3/4', '2/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
 
-/** The progression editor at the bottom of Dictionary. */
-export function ProgressionSection({ selected, onSelect, onDragging }: {
-  /** Id of the selected chord; new chords go in after it. */
-  selected: string | null;
-  onSelect: (id: string | null) => void;
-  onDragging: (dragging: boolean) => void;
-}) {
+/** The progression editor. */
+export function ProgressionSection({ onDragging }: { onDragging: (dragging: boolean) => void }) {
   const app = useApp();
+  /* New chords, from any page, go in after the selected one. */
+  const { selectedChord: selected, selectChord: onSelect } = app;
   const { tun, lefty, bass, inst, tuning, title, bpm, progKey, timeSig, progression, click, countIn, set, setSong, tap } = app;
   const { playing, index, toggle } = usePlayer();
   const [note, setNote] = useState('');
@@ -61,7 +59,6 @@ export function ProgressionSection({ selected, onSelect, onDragging }: {
 
   return (
     <View style={st.section}>
-      <Label>Progression</Label>
       <SongPicker />
       <View style={st.row}>
         <Panel style={{ flex: 1 }}>
@@ -79,7 +76,15 @@ export function ProgressionSection({ selected, onSelect, onDragging }: {
         <Pill title="Click" on={click} onPress={() => { tap(); set({ click: !click }); }} style={st.toggle} />
       </View>
       {progression.length === 0 ? (
-        <Hint>Empty. Add a chord from the dictionary or the neck above.</Hint>
+        <Panel style={{ gap: 8 }}>
+          <Label>Add chords from</Label>
+          <View style={st.row}>
+            <SmallButton title="Chords" onPress={() => { tap(); router.navigate('/chords'); }} style={{ flex: 1 }} />
+            <SmallButton title="Dictionary" onPress={() => { tap(); router.navigate('/dictionary'); }} style={{ flex: 1 }} />
+            <SmallButton title="Tap" onPress={() => { tap(); router.navigate('/tap'); }} style={{ flex: 1 }} />
+          </View>
+          <Hint>Press + Add on any chord and it shows up here.</Hint>
+        </Panel>
       ) : (
         <>
           <ChordStrip

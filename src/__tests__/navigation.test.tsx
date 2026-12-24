@@ -16,13 +16,19 @@ it('switches between all pages without errors', async () => {
   await renderRouter(path.resolve(__dirname, '../app'), { initialUrl: '/' });
   await act(async () => { jest.advanceTimersByTime(2000); });
   for (let round = 0; round < 3; round++) {
-    for (const [tab, text] of [['scales', 'Chords in this key'], ['chords', 'Chord type'], ['dictionary', 'Name a chord on the neck'], ['more', 'Left-handed mode'], ['index', 'Current key']]) {
+    for (const [tab, text] of [['scales', 'Chords in this key'], ['chords', 'Chord type'], ['dictionary', 'Quality'], ['tap', 'Tap the neck'], ['progressions', 'Add chords from']]) {
       await act(async () => { fireEvent.press(screen.getByTestId(`tab-${tab}`)); });
       await act(async () => { jest.advanceTimersByTime(500); });
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
     }
+    /* Home opens from the crest and Settings from the gear. */
+    for (const [button, text] of [['Home', 'Current key'], ['Settings', 'Left-handed mode']]) {
+      await act(async () => { fireEvent.press(screen.getAllByLabelText(button)[0]); });
+      await act(async () => { jest.advanceTimersByTime(500); });
+      expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+    }
   }
-  expect(screen.getByTestId('tab-index')).toBeTruthy();
+  expect(screen.queryByTestId('tab-index')).toBeNull();
 
   /* Adding a chord says so, shows the progression bar, and can be undone. */
   const press = async (label: string) => {
@@ -43,5 +49,18 @@ it('switches between all pages without errors', async () => {
   await press('Clear');
   expect(screen.getByText('Progression cleared')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByText('Undo')); });
-  expect(screen.getByLabelText('Edit progression: Am')).toBeTruthy();
+  expect(screen.getAllByLabelText('Am, 1 bar').length).toBe(1);
+
+  /* With a chord selected, chords added on other pages go in after it, in order. */
+  const adds = async (tab: string, label: string) => {
+    await act(async () => { fireEvent.press(screen.getByTestId(`tab-${tab}`)); });
+    await act(async () => { jest.advanceTimersByTime(500); });
+    if (label) await press(label);
+  };
+  await adds('scales', 'Add C to progression');
+  await adds('progressions', 'Am, 1 bar');
+  await adds('scales', 'Add F to progression');
+  expect(screen.getByText('F added after Am')).toBeTruthy();
+  await press('Add G to progression');
+  expect(screen.getByLabelText('Edit progression: Am, F, G, C')).toBeTruthy();
 }, 120000); // slow on the CI Mac runner

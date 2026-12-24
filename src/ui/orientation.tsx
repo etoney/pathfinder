@@ -1,10 +1,10 @@
-/** The app is upright, except that pages with a neck (Scales, Dictionary) may turn sideways to show all of it. */
+/** The app is upright, except that pages with a neck (Scales, Tap) may turn sideways to show all of it. */
 import { usePathname } from 'expo-router';
 import { OrientationLock, lockAsync } from 'expo-screen-orientation';
 import { useEffect } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-const NECK_PAGES = ['/scales', '/dictionary'];
+const NECK_PAGES = ['/scales', '/tap'];
 const lock = (to: OrientationLock) => { lockAsync(to).catch(() => { /* browsers can't lock */ }); };
 
 /** Render once, inside the router. */

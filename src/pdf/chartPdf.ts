@@ -21,7 +21,7 @@ export interface PdfOptions {
   items: PdfItem[];
   tun: number[];
   bass: boolean;
-  /** Leave out for a progression with no key (Dictionary page). */
+  /** Leave out for a progression with no key (Progressions page). */
   keyName?: string;
   bpm: number;
   timeSig?: string;

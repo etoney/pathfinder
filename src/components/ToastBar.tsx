@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import React, { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ export function ToastBar({ tabBarHeight }: { tabBarHeight: number }) {
   const { toast, hideToast, tap } = useApp();
   const insets = useSafeAreaInsets();
   const landscape = useLandscape();
+  const onProgressions = usePathname() === '/progressions';
   useEffect(() => {
     if (!toast) return;
     AccessibilityInfo.announceForAccessibility(toast.text);
@@ -24,7 +26,7 @@ export function ToastBar({ tabBarHeight }: { tabBarHeight: number }) {
     <View pointerEvents="box-none" style={[st.wrap, { bottom: (landscape ? insets.bottom : tabBarHeight) + 10 }]}>
       <View style={st.toast}>
         <Text style={st.text} numberOfLines={1}>{toast.text}</Text>
-        {toast.view && !landscape ? <Action title="View" onPress={() => { tap(); hideToast(); openProgression(); }} /> : null}
+        {toast.view && !landscape && !onProgressions ? <Action title="View" onPress={() => { tap(); hideToast(); openProgression(); }} /> : null}
         {toast.undo ? <Action title="Undo" onPress={() => { tap(); toast.undo?.(); hideToast(); }} /> : null}
       </View>
     </View>

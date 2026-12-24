@@ -17,7 +17,7 @@ export default function More() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Settings" />
+      <ScreenHeader title="Settings" gear={false} />
       <ScrollView contentContainerStyle={st.page}>
         <Panel style={{ gap: 8 }}>
           <Label>Instrument</Label>

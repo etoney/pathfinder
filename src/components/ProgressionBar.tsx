@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -8,14 +8,14 @@ import { songTitle } from '../state/songs';
 import { colors, fonts } from '../ui/theme';
 import { PlayIcon } from './PlayIcon';
 
-/** Opens Dictionary scrolled to the progression. The changing value makes it scroll every time. */
-export const openProgression = () => router.navigate({ pathname: '/dictionary', params: { progression: String(Date.now()) } });
+export const openProgression = () => router.navigate('/progressions');
 
-/** Slim strip above the tabs: play the progression from any page, or tap it to edit. Hidden while empty. */
+/** Slim strip above the tabs: play the progression from any page, or tap it to edit. Hidden while empty and on Progressions itself. */
 export function ProgressionBar() {
   const { progression, title, bpm, progKey, timeSig, tap } = useApp();
   const { playing, index, toggle } = usePlayer();
-  if (!progression.length) return null;
+  const onPage = usePathname() === '/progressions';
+  if (!progression.length || onPage) return null;
   /* Keep the chord that is playing in view when the list is too long for the strip. */
   const from = index > 2 ? index - 1 : 0;
   return (

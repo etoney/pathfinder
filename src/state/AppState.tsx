@@ -64,10 +64,14 @@ interface AppStateValue extends Settings, SongInfo {
   openSong: (id: string) => void;
   copySong: (id: string) => void;
   deleteSong: (id: string) => void;
-  addToProgression: (c: Omit<ProgressionChord, 'id'>, at?: number) => void;
+  /** Adds after the selected chord, or at the end when none is selected. */
+  addToProgression: (c: Omit<ProgressionChord, 'id'>) => void;
   removeFromProgression: (id: string) => void;
   /** Moves a chord to another place in the list. */
   moveInProgression: (from: number, to: number) => void;
+  /** Id of the chord selected on Progressions. */
+  selectedChord: string | null;
+  selectChord: (id: string | null) => void;
   setBars: (id: string, bars: number) => void;
   clearProgression: () => void;
   /** Chord opened on the Chords page (index into the key chords), set from other pages. */
@@ -86,6 +90,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [library, setLibrary] = useState<Library>(newLibrary);
   const [toast, setToast] = useState<Toast | null>(null);
   const [focusChord, setFocusChord] = useState(0);
+  const [selectedChord, selectChord] = useState<string | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -148,13 +153,23 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setLibrary((l) => deleteSong(l, id));
         say({ text: `${songTitle(gone)} deleted`, undo: () => setLibrary((l) => restoreSong(l, gone)) });
       },
-      addToProgression: (c, at) => {
+      addToProgression: (c) => {
         const item = { ...c, id: newId() };
+        const after = progression.find((x) => x.id === selectedChord);
         edit((p) => {
-          const i = at == null ? p.length : Math.max(0, Math.min(p.length, at));
+          const i = after ? p.findIndex((x) => x.id === after.id) + 1 : p.length;
           return [...p.slice(0, i), item, ...p.slice(i)];
         });
-        say({ text: `${c.name} added`, view: true, undo: () => edit((p) => p.filter((x) => x.id !== item.id)) });
+        /* The next chord goes in after this one, so several adds stay in order. */
+        if (after) selectChord(item.id);
+        say({
+          text: `${c.name} added${after ? ` after ${after.name}` : ''}`,
+          view: true,
+          undo: () => {
+            edit((p) => p.filter((x) => x.id !== item.id));
+            if (after) selectChord(after.id);
+          },
+        });
       },
       removeFromProgression: (id) => {
         const gone = progression.find((x) => x.id === id);
@@ -170,11 +185,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       },
       focusChord,
       setFocusChord,
+      selectedChord,
+      selectChord,
       toast,
       hideToast,
       tap,
     };
-  }, [settings, set, theory, library, focusChord, toast, hideToast, tap]);
+  }, [settings, set, theory, library, focusChord, selectedChord, toast, hideToast, tap]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
