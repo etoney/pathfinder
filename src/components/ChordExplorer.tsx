@@ -10,8 +10,8 @@ import { ChordChart } from './ChordChart';
 import { PlayIcon } from './PlayIcon';
 
 /**
- * The big chord card (name, play, notes, All/CAGED shapes, chart, shape stepper, + Add) and the grid
- * of every voicing.
+ * The big chord card (name, play, notes, chart, shape stepper, + Add) and, headed by the All / CAGED choice,
+ * the grid of every voicing.
  */
 export function ChordExplorer({ chord, flats, onAdd, between }: {
   chord: Chord;
@@ -55,14 +55,6 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
           </Pressable>
         </View>
         <Text style={st.notes}>{notes.join('  ')}</Text>
-        {!bass ? (
-          <Segmented
-            style={{ alignSelf: 'stretch' }}
-            options={[{ value: 'All', label: 'All shapes' }, { value: 'CAGED', label: 'CAGED shapes' }]}
-            value={shapes}
-            onChange={(x) => { tap(); setShapes(x); }}
-          />
-        ) : null}
         {v ? (
           <>
             <ChordChart pos={v.pos} tun={tun} rootPc={chord.pc} size="big" mode={chordDisplay} flats={flats} ints={chord.ints} lefty={lefty} bass={bass} />
@@ -82,30 +74,33 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
       </View>
 
       {between}
-      {list.length > 1 ? (
-        <>
-          <Label>All shapes</Label>
-          <View style={st.grid}>
-            {list.map((x, i) => (
-              <ChordCard
-                key={i}
-                name={`${i + 1}`}
-                pos={x.pos}
-                tun={tun}
-                rootPc={chord.pc}
-                flats={flats}
-                lefty={lefty}
-                bass={bass}
-                selected={i === shapeIdx}
-                onPress={() => { tap(); setShapeIdx(i); }}
-                onAdd={() => onAdd(chord, x.pos)}
-                onPlay={() => play(x.pos)}
-                width={cardW}
-              />
-            ))}
-          </View>
-        </>
-      ) : null}
+      {/* This choice also decides which shapes the big chart steps through. */}
+      {bass ? <Label>All shapes</Label> : (
+        <Segmented
+          options={[{ value: 'All', label: 'All shapes' }, { value: 'CAGED', label: 'CAGED shapes' }]}
+          value={shapes}
+          onChange={(x) => { tap(); setShapes(x); }}
+        />
+      )}
+      <View style={st.grid}>
+        {list.map((x, i) => (
+          <ChordCard
+            key={i}
+            name={`${i + 1}`}
+            pos={x.pos}
+            tun={tun}
+            rootPc={chord.pc}
+            flats={flats}
+            lefty={lefty}
+            bass={bass}
+            selected={i === shapeIdx}
+            onPress={() => { tap(); setShapeIdx(i); }}
+            onAdd={() => onAdd(chord, x.pos)}
+            onPlay={() => play(x.pos)}
+            width={cardW}
+          />
+        ))}
+      </View>
     </>
   );
 }

@@ -60,7 +60,7 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 - Home opens from the crest, Settings from the gear.
 
 **Build 19: one Chords page**
-- Chords and Dictionary are one page: big chart, the key's chords (triads, 7ths, 9ths), a builder for any chord, all shapes.
+- Chords and Dictionary are one page: the key's triads, big chart, modifier box (makes any chord), all or CAGED shapes.
 - Tabs: Scales, Chords, Tap, Progressions.
 
 **M4: store**

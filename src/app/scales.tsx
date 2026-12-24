@@ -89,7 +89,7 @@ export default function Scales() {
                 flats={tri.flats}
                 lefty={lefty}
                 bass={bass}
-                onPress={() => { tap(); app.set({ chordLevel: 0 }); app.showChord(i); router.navigate('/chords'); }}
+                onPress={() => { tap(); app.showChord(i); router.navigate('/chords'); }}
                 onAdd={v ? () => { tap(); app.addToProgression({ name: c.name, num: c.num ?? '', root: c.pc, ints: c.ints, pos: v.pos }); } : undefined}
                 onPlay={() => playChordC(v, c)}
                 width={cardW}

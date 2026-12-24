@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { INSTRUMENTS, keyTheory, type BuiltChord, type ChordLevel, type InstrumentId, type KeyTheory } from '../theory';
+import { INSTRUMENTS, keyTheory, type BuiltChord, type InstrumentId, type KeyTheory } from '../theory';
 import {
   copySong, deleteSong, editSong, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, songTitle, startSong,
   type Library, type ProgressionChord, type Song, type SongInfo,
@@ -20,7 +20,6 @@ export interface Settings {
   haptics: boolean;
   scaleDisplay: ScaleDisplay;
   chordDisplay: ChordDisplay;
-  chordLevel: ChordLevel;
   /** Metronome click while a progression plays. */
   click: boolean;
   /** One bar of clicks before a progression starts. */
@@ -36,7 +35,6 @@ const DEFAULTS: Settings = {
   haptics: true,
   scaleDisplay: 'notes',
   chordDisplay: 'fingers',
-  chordLevel: 0,
   click: false,
   countIn: false,
 };
@@ -124,7 +122,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const hideToast = useCallback(() => setToast(null), []);
 
-  const theory = useMemo(() => keyTheory(settings.root, settings.scale, settings.chordLevel), [settings.root, settings.scale, settings.chordLevel]);
+  const theory = useMemo(() => keyTheory(settings.root, settings.scale), [settings.root, settings.scale]);
 
   const value = useMemo<AppStateValue>(() => {
     const inst = INSTRUMENTS[settings.inst];
