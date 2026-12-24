@@ -19,14 +19,20 @@ export interface Song {
   id: string;
   title: string;
   bpm: number;
-  /** The progression's own key on Progressions ('None' or e.g. 'A minor'); separate from the app key. */
-  progKey: string;
+  /** The key it was last used in. The open song has none: it is always in the app's selected key. */
+  key?: SongKey;
   /** Time signature, e.g. '4/4'. */
   timeSig: string;
   progression: ProgressionChord[];
 }
 
-export type SongInfo = Pick<Song, 'title' | 'bpm' | 'progKey' | 'timeSig'>;
+export type SongInfo = Pick<Song, 'title' | 'bpm' | 'timeSig'>;
+
+/** Root pitch class and index into SCALES. */
+export interface SongKey {
+  root: number;
+  scale: number;
+}
 
 export interface Library {
   songs: Song[];
@@ -40,7 +46,7 @@ export const barsLabel = (bars: number) => (bars === 0.5 ? '½ bar' : bars === 1
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export const newSong = (info: Partial<Song> = {}): Song => ({
-  title: '', bpm: 92, progKey: 'None', timeSig: '4/4', progression: [], ...info, id: newId(),
+  title: '', bpm: 92, timeSig: '4/4', progression: [], ...info, id: newId(),
 });
 
 export const newLibrary = (): Library => {
@@ -57,17 +63,32 @@ const isBlank = (song: Song) => !song.progression.length && !song.title.trim();
 /** What the saved list shows. A blank page is always there to write on, but it is not a saved progression. */
 export const savedSongs = (lib: Library): Song[] => lib.songs.filter((x) => !isBlank(x));
 
+/** Builds 12 to 24 had a key per progression, by name: 'None', 'A minor', 'C♯/D♭ major'. */
+const OLD_KEYS = ['C', 'C♯/D♭', 'D', 'E♭', 'E', 'F', 'F♯/G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+function oldKey(name?: string): SongKey | undefined {
+  const [root, mode] = (name ?? '').split(' ');
+  const at = OLD_KEYS.indexOf(root);
+  return at < 0 ? undefined : { root: at, scale: mode === 'minor' ? 5 : 0 };
+}
+type SavedSong = Song & { progKey?: string };
+const fromSaved = ({ progKey, ...song }: SavedSong): Song => {
+  const key = song.key ?? oldKey(progKey);
+  return key ? { ...song, key } : song;
+};
+
 /** Reads the library from saved state. Builds up to 13 kept a single progression, with its title and tempo in settings. */
-export function readLibrary(saved: { library?: Library; settings?: Partial<SongInfo>; progression?: ProgressionChord[] }): Library {
+export function readLibrary(saved: { library?: Library; settings?: Partial<SongInfo> & { progKey?: string }; progression?: ProgressionChord[] }): Library {
   if (saved.library?.songs?.length) {
-    const { songs, current } = saved.library;
+    const { current } = saved.library;
+    const songs = saved.library.songs.map(fromSaved);
     return { songs, current: songs.some((x) => x.id === current) ? current : songs[0].id };
   }
   const old = saved.settings ?? {};
   const info: Partial<Song> = { progression: saved.progression ?? [] };
   if (old.title) info.title = old.title;
   if (old.bpm) info.bpm = old.bpm;
-  if (old.progKey) info.progKey = old.progKey;
+  const key = oldKey(old.progKey);
+  if (key) info.key = key;
   if (old.timeSig) info.timeSig = old.timeSig;
   const song = newSong(info);
   return { songs: [song], current: song.id };
@@ -77,10 +98,25 @@ export const editSong = (lib: Library, id: string, edit: (song: Song) => Song): 
   ...lib, songs: lib.songs.map((x) => (x.id === id ? edit(x) : x)),
 });
 
+const withoutKey = (song: Song): Song => {
+  const rest = { ...song };
+  delete rest.key;
+  return rest;
+};
+
+/** Notes the app's key on the open song, for when another one is opened. */
+export const keepKey = (lib: Library, key: SongKey): Library => editSong(lib, openSong(lib).id, (x) => ({ ...x, key }));
+
+/** Hands the open song's key over to the app; without one the app keeps its key. */
+export function takeKey(lib: Library, appKey: SongKey): { library: Library; key: SongKey } {
+  const song = openSong(lib);
+  return { library: editSong(lib, song.id, withoutKey), key: song.key ?? appKey };
+}
+
 /** Opens a new empty song. A song that is still blank is reused, so blanks never pile up. */
 export function startSong(lib: Library): Library {
   const blank = lib.songs.find(isBlank);
-  if (blank) return { ...lib, current: blank.id };
+  if (blank) return { ...editSong(lib, blank.id, withoutKey), current: blank.id };
   const song = newSong();
   return { songs: [song, ...lib.songs], current: song.id };
 }

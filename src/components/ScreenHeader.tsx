@@ -13,7 +13,7 @@ import { KeySheet } from './KeySheet';
  * Back arrow, crest and chrome title (together they open Home), Settings gear and, under the title,
  * the full name of the current key (opens the key picker).
  */
-export function ScreenHeader({ title, showKey = true, gear = true }: { title: string; showKey?: boolean; gear?: boolean }) {
+export function ScreenHeader({ title, gear = true }: { title: string; gear?: boolean }) {
   const insets = useSafeAreaInsets();
   const { root, scale, theory } = useApp();
   const [open, setOpen] = useState(false);
@@ -31,15 +31,13 @@ export function ScreenHeader({ title, showKey = true, gear = true }: { title: st
         </Svg>
       </Pressable>
       <View style={st.middle}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Home" hitSlop={{ top: 8, bottom: showKey ? 0 : 8 }} onPress={() => router.navigate('/')} style={({ pressed }) => [st.home, pressed && { opacity: 0.6 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Home" hitSlop={{ top: 8, bottom: 0 }} onPress={() => router.navigate('/')} style={({ pressed }) => [st.home, pressed && { opacity: 0.6 }]}>
           <Image source={require('../../assets/images/crest.png')} style={st.crest} resizeMode="contain" accessibilityIgnoresInvertColors />
           <Text style={st.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
         </Pressable>
-        {showKey ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Key: ${keyName}. Change key and scale`} hitSlop={{ top: 0, bottom: 14, left: 20, right: 20 }} onPress={() => setOpen(true)} style={st.key}>
-            <Text style={st.keyText}>{keyName}{'\u00a0'}⌄</Text>
-          </Pressable>
-        ) : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Key: ${keyName}. Change key and scale`} hitSlop={{ top: 0, bottom: 14, left: 20, right: 20 }} onPress={() => setOpen(true)} style={st.key}>
+          <Text style={st.keyText}>{keyName}{'\u00a0'}⌄</Text>
+        </Pressable>
       </View>
       {/* Same width as the back button, so the title sits in the middle. */}
       {gear ? <GearButton size={34} /> : <View style={st.back} />}

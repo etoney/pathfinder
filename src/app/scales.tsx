@@ -4,8 +4,6 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { ChordCard } from '../components/ChordCard';
 import { Fretboard, scaleDots } from '../components/Fretboard';
 import { FullNeck, FullNeckButton } from '../components/FullNeck';
-import { KeySheet } from '../components/KeySheet';
-import { ScaleTitle } from '../components/ScaleTitle';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ShapePicker } from '../components/ShapePicker';
 import { useApp } from '../state/AppState';
@@ -19,7 +17,6 @@ export default function Scales() {
   const app = useApp();
   const { root, scale, tun, inst, tuning, lefty, bass, scaleDisplay, tap } = app;
   const [posId, setPosId] = useState<string | null>(null);
-  const [keyOpen, setKeyOpen] = useState(false);
   const landscape = useLandscape();
   /* Three chord cards per row, sized to the screen so nothing scrolls. */
   const cardW = Math.floor((Math.min(useWindowDimensions().width, 600) - 32 - 16) / 3);
@@ -60,10 +57,8 @@ export default function Scales() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Scales" showKey={false} />
+      <ScreenHeader title="Scales" />
       <ScrollView contentContainerStyle={st.page}>
-        <ScaleTitle onChange={() => setKeyOpen(true)} />
-
         <ShapePicker positions={positions} selected={pos} onSelect={setPosId} />
 
         <View style={st.neck}>
@@ -99,7 +94,6 @@ export default function Scales() {
         </View>
         <Hint>Tap a chord to open all its charts.</Hint>
       </ScrollView>
-      <KeySheet visible={keyOpen} onClose={() => setKeyOpen(false)} />
     </View>
   );
 }

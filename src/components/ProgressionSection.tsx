@@ -7,7 +7,7 @@ import { sharePdf } from '../pdf/share';
 import { useApp } from '../state/AppState';
 import { usePlayer } from '../state/Player';
 import { BAR_LENGTHS, barsLabel, songTitle } from '../state/songs';
-import { INSTRUMENTS } from '../theory';
+import { INSTRUMENTS, SCALES, noteName } from '../theory';
 import { Hint, Label, Panel, Pill, Segmented, SmallButton } from '../ui/kit';
 import { OptionField } from '../ui/OptionField';
 import { Stepper } from '../ui/Stepper';
@@ -16,8 +16,6 @@ import { ChordStrip } from './ChordStrip';
 import { PlayIcon } from './PlayIcon';
 import { SongPicker } from './SongPicker';
 
-const KEY_NAMES = ['C', 'C♯/D♭', 'D', 'E♭', 'E', 'F', 'F♯/G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-const PROG_KEYS = ['None', ...KEY_NAMES.map((k) => k + ' major'), ...KEY_NAMES.map((k) => k + ' minor')];
 const TIME_SIGS = ['4/4', '3/4', '2/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
 
 /** The progression editor. */
@@ -25,7 +23,7 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
   const app = useApp();
   /* New chords, from any page, go in after the selected one. */
   const { selectedChord: selected, selectChord: onSelect } = app;
-  const { tun, lefty, bass, inst, tuning, title, bpm, progKey, timeSig, progression, click, countIn, set, setSong, tap } = app;
+  const { tun, lefty, bass, inst, tuning, title, bpm, timeSig, root, scale, theory, progression, click, countIn, set, setSong, tap } = app;
   const { playing, index, toggle } = usePlayer();
   const [note, setNote] = useState('');
   const at = progression.findIndex((p) => p.id === selected);
@@ -47,7 +45,7 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
         bass,
         bpm,
         timeSig,
-        keyName: progKey === 'None' ? undefined : progKey,
+        keyName: `${noteName(root, theory.flats)} ${SCALES[scale].name}`,
         inst: I.name + ' · ' + (I.tunings[tuning] ?? I.tunings[0]).name,
       });
       const how = await sharePdf(bytes, pdfFileName(ttl), ttl + ' chord chart');
@@ -68,10 +66,7 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
         <Stepper label="Tempo" value={String(bpm)} down="Slower" up="Faster" onDown={() => setSong({ bpm: Math.max(40, bpm - 2) })} onUp={() => setSong({ bpm: Math.min(240, bpm + 2) })} />
       </View>
       <View style={st.row}>
-        <OptionField label="Key" value={progKey} options={PROG_KEYS} onChange={(k) => { tap(); setSong({ progKey: k }); }} />
-        <OptionField label="Time signature" value={timeSig} options={TIME_SIGS} onChange={(x) => { tap(); setSong({ timeSig: x }); }} />
-      </View>
-      <View style={st.row}>
+        <OptionField label="Time" value={timeSig} options={TIME_SIGS} onChange={(x) => { tap(); setSong({ timeSig: x }); }} />
         <Pill title="Count-in" on={countIn} onPress={() => { tap(); set({ countIn: !countIn }); }} style={st.toggle} />
         <Pill title="Click" on={click} onPress={() => { tap(); set({ click: !click }); }} style={st.toggle} />
       </View>

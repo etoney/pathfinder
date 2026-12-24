@@ -12,7 +12,7 @@ export const openProgression = () => router.navigate('/progressions');
 
 /** Slim strip above the tabs: play the progression from any page, or tap it to edit. Hidden while empty and on Progressions itself. */
 export function ProgressionBar() {
-  const { progression, title, bpm, progKey, timeSig, tap } = useApp();
+  const { progression, title, bpm, timeSig, tap } = useApp();
   const { playing, index, toggle } = usePlayer();
   const onPage = usePathname() === '/progressions';
   if (!progression.length || onPage) return null;
@@ -25,7 +25,7 @@ export function ProgressionBar() {
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Edit progression: ${progression.map((p) => p.name).join(', ')}`} onPress={() => { tap(); openProgression(); }} style={st.open}>
         <View style={{ flex: 1 }}>
-          <Text style={st.title} numberOfLines={1}>{songTitle({ title, bpm, progKey, timeSig })}</Text>
+          <Text style={st.title} numberOfLines={1}>{songTitle({ title, bpm, timeSig })}</Text>
           <Text style={st.chords} numberOfLines={1}>
             {from ? '…  ' : ''}
             {progression.slice(from).map((p, i) => (

@@ -21,7 +21,7 @@ export interface PdfOptions {
   items: PdfItem[];
   tun: number[];
   bass: boolean;
-  /** Leave out for a progression with no key (Progressions page). */
+  /** Leave out for a progression with no key. */
   keyName?: string;
   bpm: number;
   timeSig?: string;
@@ -120,7 +120,8 @@ export function chartPDF(o: PdfOptions): Uint8Array {
   const P = o.items, n = o.tun.length, anyOut = P.some((x) => x.out.length);
   text('CASTLE DANGER MUSIC COMPANY', M, 50, 9, true, RED);
   text(o.title, M, 78, 24, true);
-  text([...(o.keyName ? ['Key: ' + o.keyName] : []), P.length + ' chord' + (P.length > 1 ? 's' : ''), ...(o.timeSig ? [o.timeSig] : []), o.bpm + ' BPM', o.inst].join('   ·   '), M, 98, 11, false, MUT);
+  const facts = [...(o.keyName ? ['Key: ' + o.keyName] : []), P.length + ' chord' + (P.length > 1 ? 's' : ''), ...(o.timeSig ? [o.timeSig] : []), o.bpm + ' BPM', o.inst].join('   ·   ');
+  text(facts, M, 98, Math.min(11, (11 * (PW - 2 * M)) / tw(facts, 11, false)), false, MUT);
   let y = 124;
   wrap(P.map((x) => x.name + (x.out.length ? '*' : '')), 14, true, PW - 2 * M).forEach((l) => { text(l, M, y, 14, true); y += 19; });
   if (P.some((x) => x.num)) wrap(P.map((x) => x.num + (x.out.length ? '*' : '')), 10, false, PW - 2 * M).forEach((l) => { text(l, M, y - 3, 10, false, MUT); y += 14; });

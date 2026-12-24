@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Platform } from 'react-native';
 import { INSTRUMENTS, keyTheory, type BuiltChord, type InstrumentId, type KeyTheory } from '../theory';
 import {
-  copySong, deleteSong, editSong, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, savedSongs, songTitle, startSong,
+  copySong, deleteSong, editSong, keepKey, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, savedSongs, songTitle, startSong, takeKey,
   type Library, type ProgressionChord, type Song, type SongInfo,
 } from './songs';
 
@@ -99,8 +99,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         const saved = JSON.parse(raw) as Parameters<typeof readLibrary>[0] & { settings?: Partial<Settings> };
         const settingKeys = Object.keys(DEFAULTS) as (keyof Settings)[];
         const kept = Object.fromEntries(settingKeys.filter((k) => saved.settings?.[k] !== undefined).map((k) => [k, saved.settings![k]]));
-        setSettings((s) => ({ ...s, ...kept }));
-        setLibrary(readLibrary(saved));
+        const from = { ...DEFAULTS, ...kept };
+        const { library: lib, key } = takeKey(readLibrary(saved), { root: from.root, scale: from.scale });
+        setSettings({ ...from, ...key });
+        setLibrary(lib);
       })
       .catch(() => {})
       .finally(() => { loaded.current = true; });
@@ -123,12 +125,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const hideToast = useCallback(() => setToast(null), []);
 
+  /** Opens another song, and with it the key it was in. Reads the latest state, as Undo can come later. */
+  const latest = useRef({ settings, library });
+  useEffect(() => { latest.current = { settings, library }; }, [settings, library]);
+  const switchSong = useCallback((to: (l: Library) => Library) => {
+    const { root, scale } = latest.current.settings;
+    const { library: lib, key } = takeKey(to(keepKey(latest.current.library, { root, scale })), { root, scale });
+    setLibrary(lib);
+    set(key);
+  }, [set]);
+
   const theory = useMemo(() => keyTheory(settings.root, settings.scale), [settings.root, settings.scale]);
 
   const value = useMemo<AppStateValue>(() => {
     const inst = INSTRUMENTS[settings.inst];
-    const { id: songId, progression, title, bpm, progKey, timeSig } = openSong(library);
-    const info = { progression, title, bpm, progKey, timeSig };
+    const { id: songId, progression, title, bpm, timeSig } = openSong(library);
+    const info = { progression, title, bpm, timeSig };
     const edit = (change: (p: ProgressionChord[]) => ProgressionChord[]) =>
       setLibrary((l) => editSong(l, songId, (x) => ({ ...x, progression: change(x.progression) })));
     const say = (t: Omit<Toast, 'id'>) => setToast({ ...t, id: newId() });
@@ -143,14 +155,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       songId,
       songs: savedSongs(library),
       setSong: (patch) => setLibrary((l) => editSong(l, songId, (x) => ({ ...x, ...patch }))),
-      startSong: () => { setToast(null); setLibrary(startSong); },
-      openSong: (id) => { setToast(null); setLibrary((l) => ({ ...l, current: id })); },
-      copySong: (id) => { setToast(null); setLibrary((l) => copySong(l, id)); },
+      startSong: () => { setToast(null); switchSong(startSong); },
+      openSong: (id) => { setToast(null); switchSong((l) => ({ ...l, current: id })); },
+      copySong: (id) => { setToast(null); switchSong((l) => copySong(l, id)); },
       deleteSong: (id) => {
-        const gone = library.songs.find((x) => x.id === id);
+        const gone = keepKey(library, { root: settings.root, scale: settings.scale }).songs.find((x) => x.id === id);
         if (!gone) return;
-        setLibrary((l) => deleteSong(l, id));
-        say({ text: `${songTitle(gone)} deleted`, undo: () => setLibrary((l) => restoreSong(l, gone)) });
+        switchSong((l) => deleteSong(l, id));
+        say({ text: `${songTitle(gone)} deleted`, undo: () => switchSong((l) => restoreSong(l, gone)) });
       },
       addToProgression: (c) => {
         const item = { ...c, id: newId() };
@@ -190,7 +202,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       hideToast,
       tap,
     };
-  }, [settings, set, theory, library, shownChord, selectedChord, toast, hideToast, tap]);
+  }, [settings, set, switchSong, theory, library, shownChord, selectedChord, toast, hideToast, tap]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

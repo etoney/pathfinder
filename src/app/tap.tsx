@@ -64,7 +64,7 @@ export default function Tap() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Tap" showKey={false} />
+      <ScreenHeader title="Tap" />
       <ScrollView contentContainerStyle={st.page}>
         <Panel style={{ gap: 8 }}>
           <View style={st.foundRow}>

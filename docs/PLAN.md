@@ -63,6 +63,9 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 - Chords and Dictionary are one page: the key's triads, big chart, modifier box (makes any chord), all or CAGED shapes.
 - Tabs: Scales, Chords, Tap, Progressions.
 
+**Build 25: one key**
+- Every page shows the key in its header, which opens the key picker. The open progression is in that key; each saved one remembers its own.
+
 **M4: store**
 - App Store listing (name check, screenshots, privacy "no data collected"), Android build.
 

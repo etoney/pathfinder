@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
-import { songTitle } from '../state/songs';
+import { songTitle, type Song } from '../state/songs';
+import { SCALES, noteName, usesFlats } from '../theory';
 import { Hint, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
 
@@ -13,6 +14,10 @@ export function SongPicker() {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const close = () => setOpen(false);
+  const keyOf = (x: Song) => {
+    const key = x.id === songId ? app : x.key;
+    return key ? `${noteName(key.root, usesFlats(key.root, key.scale))} ${SCALES[key.scale].name}: ` : '';
+  };
   const run = (action: (id: string) => void, id: string) => { tap(); close(); action(id); };
   return (
     <>
@@ -33,7 +38,7 @@ export function SongPicker() {
               <View key={x.id} style={[st.item, x.id === songId && st.itemOn]}>
                 <Pressable accessibilityRole="button" accessibilityState={{ selected: x.id === songId }} accessibilityLabel={`Open ${songTitle(x)}`} onPress={() => run(app.openSong, x.id)} style={st.open}>
                   <Text style={st.name} numberOfLines={1}>{songTitle(x)}</Text>
-                  <Text style={st.chords} numberOfLines={1}>{x.progression.length ? x.progression.map((p) => p.name).join(' – ') : 'No chords yet'}</Text>
+                  <Text style={st.chords} numberOfLines={1}>{x.progression.length ? keyOf(x) + x.progression.map((p) => p.name).join(' – ') : 'No chords yet'}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Copy ${songTitle(x)}`} onPress={() => run(app.copySong, x.id)} style={st.action}><Text style={st.actionText}>Copy</Text></Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${songTitle(x)}`} onPress={() => run(app.deleteSong, x.id)} style={st.action}><Text style={st.actionText}>Delete</Text></Pressable>
