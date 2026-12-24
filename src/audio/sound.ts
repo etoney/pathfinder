@@ -22,13 +22,19 @@ export interface NoteEvent {
 
 const pluckCache = new Map<string, Float32Array>();
 
-/** One Karplus-Strong pluck, same algorithm and decay as the prototype's ksBuf. */
+/**
+ * One Karplus-Strong pluck, same algorithm and decay as the prototype's ksBuf. The string can only be a
+ * whole number of samples long, which alone would put high notes up to half a semitone off, so the
+ * result is read back at the speed that makes it exactly in tune.
+ */
 export function pluckSamples(midi: number, bass = false): Float32Array {
   const key = midi + (bass ? 'b' : 'g');
   const hit = pluckCache.get(key);
   if (hit) return hit;
   const f = 440 * Math.pow(2, (midi - 69) / 12);
-  const N = Math.max(2, Math.round(SR / f));
+  const N = Math.max(2, Math.round(SR / f + 0.5));
+  /* The averaging below shortens the string by half a sample. */
+  const rate = ((N - 0.5) * f) / SR;
   const len = Math.floor(SR * (bass ? 2.0 : 1.7));
   const d = new Float32Array(len);
   const r = new Float32Array(N);
@@ -39,13 +45,19 @@ export function pluckSamples(midi: number, bass = false): Float32Array {
     r[i] = x;
   }
   const k = bass ? 0.997 : 0.996;
+  const raw = new Float32Array(Math.ceil(len * rate) + 2);
   let j = 0;
-  for (let i = 0; i < len; i++) {
+  for (let i = 0; i < raw.length; i++) {
     const nx = (j + 1) % N;
     const v = (r[j] + r[nx]) * 0.5 * k;
-    d[i] = r[j];
+    raw[i] = r[j];
     r[j] = v;
     j = nx;
+  }
+  for (let i = 0; i < len; i++) {
+    const x = i * rate;
+    const a = Math.floor(x);
+    d[i] = raw[a] + (raw[a + 1] - raw[a]) * (x - a);
   }
   const fade = Math.min(1500, len);
   for (let i = 0; i < fade; i++) d[len - 1 - i] *= i / fade;
@@ -90,7 +102,7 @@ export function mix(events: NoteEvent[], loopSeconds?: number): Float32Array {
   return out;
 }
 
-/** 16-bit mono PCM WAV. Soft-clips so dense chords never crackle. */
+/** 16-bit mono PCM WAV. A loud mix is turned down as a whole: clipping would add out-of-tune overtones to chords. */
 export function toWav(samples: Float32Array): Uint8Array {
   const n = samples.length;
   const buf = new ArrayBuffer(44 + n * 2);
@@ -102,7 +114,10 @@ export function toWav(samples: Float32Array): Uint8Array {
   str(36, 'data'); v.setUint32(40, n * 2, true);
   /* WAV is little-endian, like every phone this runs on; a typed array is much faster than DataView. */
   const pcm = new Int16Array(buf, 44, n);
-  for (let i = 0; i < n; i++) pcm[i] = Math.tanh(samples[i] * 1.2) * 32000;
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  const gain = 32000 * Math.min(1.2, 0.95 / (peak || 1));
+  for (let i = 0; i < n; i++) pcm[i] = samples[i] * gain;
   return new Uint8Array(buf);
 }
 

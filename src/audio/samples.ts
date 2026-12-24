@@ -6,6 +6,7 @@
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
+import { saveError } from '../state/crashLog';
 
 export const SR = 32000;
 export const SLOT = Math.round(SR * 2.4);
@@ -40,12 +41,12 @@ async function read(module: number): Promise<Uint8Array> {
   return new File(asset.localUri ?? asset.uri).bytes();
 }
 
-/** Loads both instruments. Failing is safe: the synthesized pluck keeps playing. */
+/** Loads both instruments. Failing is safe: the synthesized pluck keeps playing, and Settings shows the error. */
 export async function loadRecordings(): Promise<void> {
   await Promise.all([
     read(require('../../assets/sounds/guitar.wav')).then((b) => setRecording('guitar', b)),
     read(require('../../assets/sounds/bass.wav')).then((b) => setRecording('bass', b)),
-  ]).catch((e) => console.error('Recordings could not load', e));
+  ]).catch((e) => saveError(e, false));
 }
 
 /** The recorded note at this pitch, or null when the recordings are not loaded or don't reach that far. */

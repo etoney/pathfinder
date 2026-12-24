@@ -53,7 +53,7 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 - Every + Add confirms with View and Undo; Clear, remove and delete can be undone; all buttons are 44 pt or more.
 - Progression bar above the tabs (play from any page, tap to edit). Several saved progressions (`src/state/songs.ts`).
 - Chord lengths of ½, 1, 2 or 4 bars, hold and drag to reorder, count-in and click.
-- Scales: light up a chord inside the scale. Full neck sideways on Scales and Dictionary; other pages stay upright.
+- Full neck sideways on Scales and Dictionary; other pages stay upright.
 - Recorded guitar and bass (`assets/sounds`, made by `tool/sounds/render.py` from FluidR3 GM, MIT).
 
 **M4: store**

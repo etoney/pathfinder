@@ -4,6 +4,7 @@ import { SLOT, recordedNote, setRecording } from '../audio/samples';
 import { SR, barTiming, loopEvents, mix, pluckSamples, toWav } from '../audio/sound';
 import { FRETS, INSTRUMENTS } from '../theory';
 import { chartPDF, pdfFileName } from '../pdf/chartPdf';
+jest.mock('@react-native-async-storage/async-storage', () => ({}));
 jest.mock('expo-asset', () => ({ Asset: {} }));
 jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: async () => {} }));
 jest.mock('expo-file-system', () => ({ File: class {}, Paths: { cache: '/cache' } }));
@@ -76,6 +77,49 @@ describe('recordings', () => {
     const v = new DataView(load('guitar').buffer);
     expect(v.getUint32(24, true)).toBe(SR);
     expect(v.getUint32(40, true) % (SLOT * 2)).toBe(0);
+  });
+});
+
+describe('tuning', () => {
+  /** Cents off for the strongest of the first three partials. */
+  const centsOff = (x: Float32Array, midi: number) => {
+    const f = 440 * Math.pow(2, (midi - 69) / 12);
+    const from = Math.round(SR * 0.1);
+    const n = Math.round(SR * 0.4);
+    let best = { level: 0, cents: 0 };
+    for (let k = 1; k <= 3; k++) {
+      for (let cents = -60; cents <= 60; cents += 4) {
+        const w = (2 * Math.PI * k * f * Math.pow(2, cents / 1200)) / SR;
+        const c = 2 * Math.cos(w);
+        let a = 0;
+        let b = 0;
+        for (let i = 0; i < n; i++) {
+          const t = x[from + i] * (1 - Math.cos((2 * Math.PI * i) / n)) + c * a - b;
+          b = a;
+          a = t;
+        }
+        const level = a * a + b * b - c * a * b;
+        if (level > best.level) best = { level, cents };
+      }
+    }
+    return Math.abs(best.cents);
+  };
+  const ranges = [{ bass: false, lo: 28, hi: 81 }, { bass: true, lo: 23, hi: 65 }];
+
+  it('plays every recorded note in tune', () => {
+    for (const { bass, lo, hi } of ranges) {
+      for (let m = lo; m <= hi; m += 5) expect({ m, bass, ok: centsOff(recordedNote(m, bass)!, m) <= 6 }).toEqual({ m, bass, ok: true });
+    }
+  });
+  it('plays the stand-in pluck in tune', () => {
+    for (const { bass, lo, hi } of ranges) {
+      for (let m = lo; m <= hi; m += 6) expect({ m, bass, ok: centsOff(pluckSamples(m, bass), m) <= 6 }).toEqual({ m, bass, ok: true });
+    }
+  });
+  it('never clips a full chord', () => {
+    const wav = toWav(mix([40, 47, 52, 56, 59, 64].map((midi) => ({ midi, t: 0, vol: 3 }))));
+    const pcm = new Int16Array(wav.buffer, 44);
+    expect(pcm.reduce((m, x) => Math.max(m, Math.abs(x)), 0)).toBeLessThanOrEqual(32000 * 0.95);
   });
 });
 
