@@ -64,6 +64,7 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 - Tabs: Scales, Chords, Tap, Progressions.
 
 **Build 25: one key**
+- (Build 27: the Progressions page is called Charts, route `charts`.)
 - Every page shows the key in its header, which opens the key picker. The open progression is in that key; each saved one remembers its own.
 
 **M4: store**

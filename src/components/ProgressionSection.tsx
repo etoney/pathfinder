@@ -61,7 +61,7 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
       <View style={st.row}>
         <Panel style={{ flex: 1 }}>
           <Label>Title</Label>
-          <TextInput value={title} onChangeText={(t) => setSong({ title: t })} placeholder="My progression" placeholderTextColor={colors.dim} accessibilityLabel="Progression title" style={st.input} />
+          <TextInput value={title} onChangeText={(t) => setSong({ title: t })} placeholder="My chart" placeholderTextColor={colors.dim} accessibilityLabel="Chart title" style={st.input} />
         </Panel>
         <TempoField bpm={bpm} onChange={(n) => setSong({ bpm: n })} />
       </View>

@@ -3,12 +3,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ProgressionSection } from '../components/ProgressionSection';
 import { ScreenHeader } from '../components/ScreenHeader';
 
-/** Progressions: the saved progressions and the editor. The open one is always in the app's selected key. */
-export default function Progressions() {
+/** Charts: the saved chord progressions and the editor. The open one is always in the app's selected key. */
+export default function Charts() {
   const [dragging, setDragging] = useState(false);
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Progressions" />
+      <ScreenHeader title="Charts" />
       <ScrollView scrollEnabled={!dragging} contentContainerStyle={st.page} keyboardShouldPersistTaps="handled">
         <ProgressionSection onDragging={setDragging} />
       </ScrollView>

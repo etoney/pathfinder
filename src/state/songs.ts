@@ -61,7 +61,7 @@ export const newLibrary = (): Library => {
 
 export const openSong = (lib: Library): Song => lib.songs.find((x) => x.id === lib.current) ?? lib.songs[0];
 
-export const songTitle = (song: SongInfo) => song.title.trim() || 'My progression';
+export const songTitle = (song: SongInfo) => song.title.trim() || 'My chart';
 
 const isBlank = (song: Song) => !song.progression.length && !song.title.trim();
 

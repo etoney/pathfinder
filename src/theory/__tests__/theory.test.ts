@@ -1,6 +1,6 @@
 import {
   ALL_DICT_ENTRIES, BUILDER_QUALITIES, DICT, INSTRUMENTS, STANDARD_GUITAR, buildEntry, builderOptions, builtChord, chordParts, defaultVoicing, dictChord, keyTheory,
-  SCALES, SCALE_GROUPS, nameChord, scalePositions, shapeString, spellTone, voicings,
+  SCALES, SCALE_GROUPS, nameChord, positionNotes, scalePositions, shapeString, spellTone, voicings,
 } from '..';
 
 const C = 0, D = 2, E = 4, G = 7, A = 9, B = 11;
@@ -149,5 +149,26 @@ describe('chord builder', () => {
       for (let scale = 0; scale < 9; scale++) keyTheory(0, scale, level).chords.forEach((c) => expect({ name: c.name, parts: chordParts(c.ints) !== null }).toEqual({ name: c.name, parts: true }));
     }
     expect(chordParts([0, 4, 8, 10])).toEqual({ q: 3, s7: '7', ex: 'None', al: 'None' });
+  });
+});
+
+describe('playing a shape', () => {
+  it('plays every note of the shape, so no two shapes sound the same', () => {
+    const caged = scalePositions(C, 0, STANDARD_GUITAR, 'g6', 0).filter((p) => p.kind === 'caged');
+    const steps = SCALES[0].steps;
+    const [first, second] = caged.map((p) => positionNotes(p, C, steps, STANDARD_GUITAR));
+    expect([caged[0].lo, caged[0].hi, caged[1].lo, caged[1].hi]).toEqual([0, 3, 2, 6]);
+    expect([first[0], first[first.length - 1]]).toEqual([40, 67]);
+    expect([second[0], second[second.length - 1]]).toEqual([43, 69]);
+    for (let root = 0; root < 12; root++) {
+      /* In a few five-note scales two CAGED shapes really hold the same pitches, on other strings. */
+      SCALES.forEach((sc, i) => {
+        if (sc.steps.length !== 7) return;
+        for (const kind of ['caged', 'nps']) {
+          const runs = scalePositions(root, i, STANDARD_GUITAR, 'g6', 0).filter((p) => p.kind === kind).map((p) => positionNotes(p, root, sc.steps, STANDARD_GUITAR).join());
+          expect(new Set(runs).size).toBe(runs.length);
+        }
+      });
+    }
   });
 });

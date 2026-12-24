@@ -8,22 +8,22 @@ import { songTitle } from '../state/songs';
 import { colors, fonts } from '../ui/theme';
 import { PlayIcon } from './PlayIcon';
 
-export const openProgression = () => router.navigate('/progressions');
+export const openProgression = () => router.navigate('/charts');
 
-/** Slim strip above the tabs: play the progression from any page, or tap it to edit. Hidden while empty and on Progressions itself. */
+/** Slim strip above the tabs: play the progression from any page, or tap it to edit. Hidden while empty and on Charts itself. */
 export function ProgressionBar() {
   const { progression, title, bpm, timeSig, tap } = useApp();
   const { playing, index, toggle } = usePlayer();
-  const onPage = usePathname() === '/progressions';
+  const onPage = usePathname() === '/charts';
   if (!progression.length || onPage) return null;
   /* Keep the chord that is playing in view when the list is too long for the strip. */
   const from = index > 2 ? index - 1 : 0;
   return (
     <View style={st.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Stop the progression' : 'Play the progression'} onPress={toggle} style={st.play}>
+      <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Stop the chart' : 'Play the chart'} onPress={toggle} style={st.play}>
         <PlayIcon size={28} stop={playing} />
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Edit progression: ${progression.map((p) => p.name).join(', ')}`} onPress={() => { tap(); openProgression(); }} style={st.open}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Edit chart: ${progression.map((p) => p.name).join(', ')}`} onPress={() => { tap(); openProgression(); }} style={st.open}>
         <View style={{ flex: 1 }}>
           <Text style={st.title} numberOfLines={1}>{songTitle({ title, bpm, timeSig })}</Text>
           <Text style={st.chords} numberOfLines={1}>

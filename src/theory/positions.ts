@@ -90,3 +90,12 @@ export function inPosition(pos: ScalePosition | null, string: number, fret: numb
   if (pos.keys) return pos.keys.has(string + ':' + fret);
   return fret >= pos.lo && fret <= pos.hi;
 }
+
+/** The scale notes of a position from its lowest to its highest pitch, for playing it. A pitch found on two strings counts once. */
+export function positionNotes(pos: ScalePosition, root: number, steps: number[], tun: number[]): number[] {
+  const notes = new Set<number>();
+  tun.forEach((open, s) => {
+    for (let f = pos.lo; f <= pos.hi; f++) if (steps.includes(mod12(open + f - root)) && inPosition(pos, s, f)) notes.add(open + f);
+  });
+  return [...notes].sort((a, b) => a - b);
+}

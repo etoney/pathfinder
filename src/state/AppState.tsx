@@ -68,7 +68,7 @@ interface AppStateValue extends Settings, SongInfo {
   removeFromProgression: (id: string) => void;
   /** Moves a chord to another place in the list. */
   moveInProgression: (from: number, to: number) => void;
-  /** Id of the chord selected on Progressions. */
+  /** Id of the chord selected on Charts. */
   selectedChord: string | null;
   selectChord: (id: string | null) => void;
   setBars: (id: string, bars: number) => void;
@@ -192,7 +192,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       clearProgression: () => {
         if (!progression.length) return;
         edit(() => []);
-        say({ text: 'Progression cleared', undo: () => edit(() => progression) });
+        say({ text: 'Chart cleared', undo: () => edit(() => progression) });
       },
       shownChord,
       showChord,

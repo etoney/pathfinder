@@ -16,7 +16,7 @@ it('switches between all pages without errors', async () => {
   await renderRouter(path.resolve(__dirname, '../app'), { initialUrl: '/' });
   await act(async () => { jest.advanceTimersByTime(2000); });
   for (let round = 0; round < 3; round++) {
-    for (const [tab, text] of [['scales', 'Chords in this key'], ['chords', 'Modify chord'], ['tap', 'Tap the neck'], ['progressions', 'Add chords from']]) {
+    for (const [tab, text] of [['scales', 'Chords in this key'], ['chords', 'Modify chord'], ['tap', 'Tap the neck'], ['charts', 'Add chords from']]) {
       await act(async () => { fireEvent.press(screen.getByTestId(`tab-${tab}`)); });
       await act(async () => { jest.advanceTimersByTime(500); });
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
@@ -37,17 +37,17 @@ it('switches between all pages without errors', async () => {
   };
   await act(async () => { fireEvent.press(screen.getByTestId('tab-scales')); });
   await act(async () => { jest.advanceTimersByTime(500); });
-  await press('Add Am to progression');
+  await press('Add Am to chart');
   expect(screen.getByText('Am added')).toBeTruthy();
-  expect(screen.getByLabelText('Play the progression')).toBeTruthy();
+  expect(screen.getByLabelText('Play the chart')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByText('Undo')); });
-  expect(screen.queryByLabelText('Play the progression')).toBeNull();
+  expect(screen.queryByLabelText('Play the chart')).toBeNull();
 
   /* Clear can be undone too. */
-  await press('Add Am to progression');
-  await press('Edit progression: Am');
+  await press('Add Am to chart');
+  await press('Edit chart: Am');
   await press('Clear');
-  expect(screen.getByText('Progression cleared')).toBeTruthy();
+  expect(screen.getByText('Chart cleared')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByText('Undo')); });
   expect(screen.getAllByLabelText('Am, 1 bar').length).toBe(1);
 
@@ -57,12 +57,12 @@ it('switches between all pages without errors', async () => {
     await act(async () => { jest.advanceTimersByTime(500); });
     if (label) await press(label);
   };
-  await adds('scales', 'Add C to progression');
-  await adds('progressions', 'Am, 1 bar');
-  await adds('scales', 'Add F to progression');
+  await adds('scales', 'Add C to chart');
+  await adds('charts', 'Am, 1 bar');
+  await adds('scales', 'Add F to chart');
   expect(screen.getByText('F added after Am')).toBeTruthy();
-  await press('Add G to progression');
-  expect(screen.getByLabelText('Edit progression: Am, F, G, C')).toBeTruthy();
+  await press('Add G to chart');
+  expect(screen.getByLabelText('Edit chart: Am, F, G, C')).toBeTruthy();
 
   /* The key's first chord is on show on Chords. The builder describes it and can change it. */
   await adds('chords', '');
@@ -73,7 +73,7 @@ it('switches between all pages without errors', async () => {
   expect(screen.getAllByLabelText('Play Am(maj7)').length).toBeGreaterThan(0);
 
   /* The tempo is typed: it counts once it can be played, and is kept in range. */
-  await adds('progressions', '');
+  await adds('charts', '');
   const tempo = () => screen.getByLabelText('Tempo in beats per minute');
   for (const [typed, shown] of [['120', '120'], ['999', '240'], ['7', '40'], ['', '40']]) {
     await act(async () => { fireEvent(tempo(), 'focus'); });
@@ -83,13 +83,13 @@ it('switches between all pages without errors', async () => {
   }
 
   /* Deleting the only progression empties the saved list. */
-  await adds('progressions', '');
-  await act(async () => { fireEvent.press(screen.getByText('Saved progressions (1)')); });
-  await press('Delete My progression');
+  await adds('charts', '');
+  await act(async () => { fireEvent.press(screen.getByText('Saved charts (1)')); });
+  await press('Delete My chart');
   await act(async () => { fireEvent.press(screen.getByText('Cancel')); });
-  expect(screen.getByText('Saved progressions (1)')).toBeTruthy();
-  await press('Delete My progression');
-  await press('Yes, delete My progression');
-  expect(screen.getByText('My progression deleted')).toBeTruthy();
-  expect(screen.getByText('Saved progressions (0)')).toBeTruthy();
+  expect(screen.getByText('Saved charts (1)')).toBeTruthy();
+  await press('Delete My chart');
+  await press('Yes, delete My chart');
+  expect(screen.getByText('My chart deleted')).toBeTruthy();
+  expect(screen.getByText('Saved charts (0)')).toBeTruthy();
 }, 120000); // slow on the CI Mac runner

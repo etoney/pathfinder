@@ -41,7 +41,7 @@ export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, sel
           ) : null}
           {onPlay && onAdd ? <View style={st.sep} /> : null}
           {onAdd ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to progression`} onPress={onAdd} style={st.add}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to chart`} onPress={onAdd} style={st.add}>
               <Text style={st.addText}>+ Add</Text>
             </Pressable>
           ) : null}

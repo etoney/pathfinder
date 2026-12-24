@@ -66,7 +66,7 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
               </View>
               <SmallButton title="›" onPress={() => { tap(); setShapeIdx((shapeIdx + 1) % list.length); }} style={{ width: 44 }} />
             </View>
-            <SmallButton accent title="+ Add this shape to the progression" onPress={() => onAdd(chord, v.pos)} style={{ alignSelf: 'stretch', minHeight: 44 }} />
+            <SmallButton accent title="+ Add this shape to the chart" onPress={() => onAdd(chord, v.pos)} style={{ alignSelf: 'stretch', minHeight: 44 }} />
           </>
         ) : (
           <Hint style={{ paddingVertical: 40 }}>No playable shape on this tuning.</Hint>

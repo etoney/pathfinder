@@ -82,7 +82,7 @@ export default function RootLayout() {
             <Tabs.Screen name="scales" />
             <Tabs.Screen name="chords" />
             <Tabs.Screen name="tap" />
-            <Tabs.Screen name="progressions" />
+            <Tabs.Screen name="charts" />
             <Tabs.Screen name="more" />
           </Tabs>
           <ToastBar tabBarHeight={tabBarHeight} />

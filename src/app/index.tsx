@@ -10,11 +10,11 @@ import { INSTRUMENTS, SCALES, noteName } from '../theory';
 import { GradientTitle, Label } from '../ui/kit';
 import { colors, fonts, glow } from '../ui/theme';
 
-const TILES: { route: '/scales' | '/chords' | '/tap' | '/progressions' | '/more'; title: string; sub: string; icon: string }[] = [
+const TILES: { route: '/scales' | '/chords' | '/tap' | '/charts' | '/more'; title: string; sub: string; icon: string }[] = [
   { route: '/scales', title: 'Scales', sub: 'Scales and modes on the neck, CAGED and 3 notes per string', icon: 'M7 7h10v10H7zM7 10.3h10M7 13.6h10M10.3 7v10M13.6 7v10' },
   { route: '/chords', title: 'Chords', sub: 'The chords in your key, and any other chord, with all their shapes', icon: 'M8 6h8M8 6v12M10.7 6v12M13.3 6v12M16 6v12M8 10h8M8 14h8' },
   { route: '/tap', title: 'Tap', sub: 'Tap notes on the neck to name the chord', icon: 'M7 8h10M7 12h10M7 16h10M9.5 7v10M14.5 7v10M12 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z' },
-  { route: '/progressions', title: 'Progressions', sub: 'Build, play and share your chord progressions', icon: 'M6.5 9h4.5v6H6.5zM13 9h4.5v6H13zM11 12h2' },
+  { route: '/charts', title: 'Charts', sub: 'Build, play and share your chord charts', icon: 'M6.5 9h4.5v6H6.5zM13 9h4.5v6H13zM11 12h2' },
   { route: '/more', title: 'Instrument', sub: '', icon: 'M6 9h12M6 15h12M9 7v4M15 13v4' },
 ];
 
@@ -58,7 +58,7 @@ export default function Home() {
           <Text style={st.gb}>Guitar & Bass</Text>
           <View style={st.line} />
         </View>
-        <Text style={st.tag}>Scales, chords and progressions.{'\n'}Learn the whole neck.</Text>
+        <Text style={st.tag}>Scales, chords and charts.{'\n'}Learn the whole neck.</Text>
       </View>
 
       <View style={{ paddingHorizontal: 16, gap: 10 }}>

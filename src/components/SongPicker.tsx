@@ -24,17 +24,17 @@ export function SongPicker() {
   return (
     <>
       <View style={st.buttons}>
-        <SmallButton title={`Saved progressions (${songs.length})`} onPress={() => { tap(); setOpen(true); }} style={{ flex: 2 }} />
+        <SmallButton title={`Saved charts (${songs.length})`} onPress={() => { tap(); setOpen(true); }} style={{ flex: 2 }} />
         <SmallButton title="+ New" onPress={() => { tap(); app.startSong(); }} style={{ flex: 1 }} />
       </View>
       <Modal visible={open} transparent supportedOrientations={['portrait', 'landscape']} animationType="slide" onRequestClose={close}>
         <Pressable style={st.scrim} onPress={close} accessibilityLabel="Close" />
         <View style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
           <View style={st.head}>
-            <Text style={st.title}>Progressions</Text>
+            <Text style={st.title}>Charts</Text>
             <SmallButton title="Done" accent onPress={close} />
           </View>
-          <Hint>{songs.length ? 'Everything is saved as you go.' : 'Nothing saved yet. A progression is saved here as soon as you add a chord or a title.'}</Hint>
+          <Hint>{songs.length ? 'Everything is saved as you go.' : 'Nothing saved yet. A chart is saved here as soon as you add a chord or a title.'}</Hint>
           <ScrollView contentContainerStyle={{ gap: 8 }}>
             {songs.map((x) => (x.id === asking ? (
               <View key={x.id} style={[st.item, st.ask]} accessibilityLiveRegion="polite">

@@ -8,7 +8,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { ShapePicker } from '../components/ShapePicker';
 import { useApp } from '../state/AppState';
 import { playChord, playRun } from '../audio/sound';
-import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, scalePositions, type ScalePosition } from '../theory';
+import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, positionNotes, scalePositions, type ScalePosition } from '../theory';
 import { Hint, Label, SmallButton } from '../ui/kit';
 import { useLandscape } from '../ui/orientation';
 import { colors } from '../ui/theme';
@@ -32,10 +32,11 @@ export default function Scales() {
 
   const playScale = () => {
     tap();
-    /* Lowest root on the neck (inside the chosen shape when there is one), up one octave. */
-    const lo = pos ? pos.lo : 0;
+    /* A shape plays all of its own notes, low to high, so each one sounds different. */
+    if (pos) return playRun(positionNotes(pos, root, sc.steps, tun), bass);
+    /* All notes: from the lowest root on the neck, up one octave. */
     let low = Infinity;
-    tun.forEach((m, s) => { for (let f = lo; f <= lo + 4; f++) { const x = m + f; if (mod12(x - root) === 0 && x < low) low = x; } });
+    tun.forEach((m) => { for (let x = m; x <= m + 4; x++) if (mod12(x - root) === 0 && x < low) low = x; });
     if (!isFinite(low)) low = tun[0] + mod12(root - tun[0]);
     playRun([...sc.steps.map((x) => low + x), low + 12], bass);
   };
@@ -44,7 +45,7 @@ export default function Scales() {
     playChord(pos2 ? pos2.pos.map(([s, f]) => tun[s] + f) : c.ints.map((i) => 48 + c.pc + i), bass);
   };
 
-  const playButton = <SmallButton accent title="▶  Play scale" onPress={playScale} />;
+  const playButton = <SmallButton accent title={pos ? '▶  Play shape' : '▶  Play scale'} onPress={playScale} />;
 
   if (landscape) {
     return (
@@ -92,7 +93,7 @@ export default function Scales() {
             );
           })}
         </View>
-        <Hint>Tap a chord to open all its charts.</Hint>
+        <Hint>Tap a chord to open all its shapes.</Hint>
       </ScrollView>
     </View>
   );

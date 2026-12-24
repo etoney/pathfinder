@@ -27,7 +27,7 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
       <Path d="M5.6 7.4a4.8 4.8 0 0 1 9.2 0" />
     </Svg>
   ),
-  progressions: (c) => (
+  charts: (c) => (
     <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M9 18V5.5L19 3.5V16" />
       <Circle cx={6.5} cy={18} r={2.5} />
@@ -36,7 +36,7 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
   ),
 };
 
-const LABELS: Record<string, string> = { scales: 'Scales', chords: 'Chords', tap: 'Tap', progressions: 'Progressions' };
+const LABELS: Record<string, string> = { scales: 'Scales', chords: 'Chords', tap: 'Tap', charts: 'Charts' };
 
 /** Four-tab neon bar (Home opens from the crest, Settings from the gear) with the progression strip on top. The active tab glows with an underline. */
 export function TabBar({ state, emitter, navigateToTab, onHeight }: BottomTabBarProps & { onHeight: (h: number) => void }) {

@@ -70,7 +70,7 @@ export default function Tap() {
           <View style={st.foundRow}>
             <View style={{ flex: 1 }}>
               <Text style={st.found}>{found ? found.name : 'Tap the neck'}</Text>
-              <Hint>{found ? (found.single ? 'Add more notes to make a chord.' : 'Tap + Add to put this exact shape in the progression.') : 'Pick one note per string. The chord name shows here.'}</Hint>
+              <Hint>{found ? (found.single ? 'Add more notes to make a chord.' : 'Tap + Add to put this exact shape in the chart.') : 'Pick one note per string. The chord name shows here.'}</Hint>
             </View>
             {playFound}
             {addButton}
