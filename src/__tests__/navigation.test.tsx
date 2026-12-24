@@ -72,10 +72,24 @@ it('switches between all pages without errors', async () => {
   await act(async () => { fireEvent.press(screen.getByText('maj7')); });
   expect(screen.getAllByLabelText('Play Am(maj7)').length).toBeGreaterThan(0);
 
+  /* The tempo is typed: it counts once it can be played, and is kept in range. */
+  await adds('progressions', '');
+  const tempo = () => screen.getByLabelText('Tempo in beats per minute');
+  for (const [typed, shown] of [['120', '120'], ['999', '240'], ['7', '40'], ['', '40']]) {
+    await act(async () => { fireEvent(tempo(), 'focus'); });
+    await act(async () => { fireEvent.changeText(tempo(), typed); });
+    await act(async () => { fireEvent(tempo(), 'blur'); });
+    expect(tempo().props.value).toBe(shown);
+  }
+
   /* Deleting the only progression empties the saved list. */
   await adds('progressions', '');
   await act(async () => { fireEvent.press(screen.getByText('Saved progressions (1)')); });
   await press('Delete My progression');
+  await act(async () => { fireEvent.press(screen.getByText('Cancel')); });
+  expect(screen.getByText('Saved progressions (1)')).toBeTruthy();
+  await press('Delete My progression');
+  await press('Yes, delete My progression');
   expect(screen.getByText('My progression deleted')).toBeTruthy();
   expect(screen.getByText('Saved progressions (0)')).toBeTruthy();
 }, 120000); // slow on the CI Mac runner

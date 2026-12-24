@@ -40,6 +40,11 @@ export interface Library {
   current: string;
 }
 
+export const MIN_BPM = 40;
+export const MAX_BPM = 240;
+/** The tempo for what was typed: the nearest playable one, or the old one when nothing was typed. */
+export const typedTempo = (text: string, old: number) => (Number(text) ? Math.min(MAX_BPM, Math.max(MIN_BPM, Number(text))) : old);
+
 export const BAR_LENGTHS = [0.5, 1, 2, 4];
 export const barsLabel = (bars: number) => (bars === 0.5 ? '½ bar' : bars === 1 ? '1 bar' : `${bars} bars`);
 

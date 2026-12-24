@@ -10,11 +10,11 @@ import { BAR_LENGTHS, barsLabel, songTitle } from '../state/songs';
 import { INSTRUMENTS, SCALES, noteName } from '../theory';
 import { Hint, Label, Panel, Pill, Segmented, SmallButton } from '../ui/kit';
 import { OptionField } from '../ui/OptionField';
-import { Stepper } from '../ui/Stepper';
 import { colors, fonts, glow } from '../ui/theme';
 import { ChordStrip } from './ChordStrip';
 import { PlayIcon } from './PlayIcon';
 import { SongPicker } from './SongPicker';
+import { TempoField } from './TempoField';
 
 const TIME_SIGS = ['4/4', '3/4', '2/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
 
@@ -63,7 +63,7 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
           <Label>Title</Label>
           <TextInput value={title} onChangeText={(t) => setSong({ title: t })} placeholder="My progression" placeholderTextColor={colors.dim} accessibilityLabel="Progression title" style={st.input} />
         </Panel>
-        <Stepper label="Tempo" value={String(bpm)} down="Slower" up="Faster" onDown={() => setSong({ bpm: Math.max(40, bpm - 2) })} onUp={() => setSong({ bpm: Math.min(240, bpm + 2) })} />
+        <TempoField bpm={bpm} onChange={(n) => setSong({ bpm: n })} />
       </View>
       <View style={st.row}>
         <OptionField label="Time" value={timeSig} options={TIME_SIGS} onChange={(x) => { tap(); setSong({ timeSig: x }); }} />
