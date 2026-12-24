@@ -1,22 +1,22 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ChordCard } from '../components/ChordCard';
 import { Fretboard, scaleDots } from '../components/Fretboard';
 import { FullNeck, FullNeckButton } from '../components/FullNeck';
 import { KeySheet } from '../components/KeySheet';
+import { ScaleTitle } from '../components/ScaleTitle';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
 import { playChord, playRun } from '../audio/sound';
 import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, scalePositions, type ScalePosition } from '../theory';
-import { Hint, Label, Panel, Pill, SmallButton } from '../ui/kit';
+import { Hint, Label, Pill, SmallButton } from '../ui/kit';
 import { useLandscape } from '../ui/orientation';
-import { Stepper } from '../ui/Stepper';
-import { colors, fonts } from '../ui/theme';
+import { colors } from '../ui/theme';
 
 export default function Scales() {
   const app = useApp();
-  const { root, scale, tun, inst, tuning, lefty, bass, scaleDisplay, set, tap } = app;
+  const { root, scale, tun, inst, tuning, lefty, bass, scaleDisplay, tap } = app;
   const [posId, setPosId] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
   const landscape = useLandscape();
@@ -67,22 +67,9 @@ export default function Scales() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Scales" />
+      <ScreenHeader title="Scales" showKey={false} />
       <ScrollView contentContainerStyle={st.page}>
-        <View style={st.row}>
-          <Panel style={{ flex: 1 }} onPress={() => setKeyOpen(true)} label="Change scale type">
-            <Label>Scale type</Label>
-            <Text style={st.value} numberOfLines={1}>{sc.name} ⌄</Text>
-          </Panel>
-          <Stepper
-            label="Root note"
-            value={noteName(root, tri.flats)}
-            down="Root down"
-            up="Root up"
-            onDown={() => { tap(); set({ root: (root + 11) % 12 }); }}
-            onUp={() => { tap(); set({ root: (root + 1) % 12 }); }}
-          />
-        </View>
+        <ScaleTitle onChange={() => setKeyOpen(true)} />
 
         {shapes}
 
@@ -128,6 +115,5 @@ const st = StyleSheet.create({
   page: { padding: 16, gap: 12, paddingBottom: 32 },
   row: { flexDirection: 'row', gap: 10 },
   chordGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  value: { fontFamily: fonts.bodyMedium, fontSize: 17, color: colors.neonSoft },
   neck: { borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)', paddingVertical: 6, overflow: 'hidden' },
 });

@@ -25,7 +25,7 @@ export function FullNeck({ title, children, tun, dots, lefty, onCellPress }: {
   return (
     <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: side }}>
       <View style={st.head}>
-        <Text style={st.title} numberOfLines={1}>{title}</Text>
+        <Text style={st.title} numberOfLines={2}>{title}</Text>
         {children}
         <Pressable accessibilityRole="button" accessibilityLabel="Close the full neck" onPress={turnUpright} style={st.close}>
           <Text style={st.closeText}>✕</Text>

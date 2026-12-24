@@ -4,15 +4,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useApp } from '../state/AppState';
-import { noteName, shortScaleName } from '../theory';
+import { SCALES, noteName } from '../theory';
 import { colors, fonts, glow } from '../ui/theme';
 import { KeySheet } from './KeySheet';
 
-/** Back arrow, chrome Cinzel title and the current-key pill (opens the key picker). */
+/** Back arrow, chrome Cinzel title and, under it, the full name of the current key (opens the key picker). */
 export function ScreenHeader({ title, showKey = true }: { title: string; showKey?: boolean }) {
   const insets = useSafeAreaInsets();
   const { root, scale, theory } = useApp();
   const [open, setOpen] = useState(false);
+  const keyName = `${noteName(root, theory.flats)} ${SCALES[scale].name}`;
   return (
     <View style={[st.bar, { paddingTop: insets.top }]}>
       <Pressable
@@ -25,16 +26,16 @@ export function ScreenHeader({ title, showKey = true }: { title: string; showKey
           <Path d="M19 12H5M12 19l-7-7 7-7" />
         </Svg>
       </Pressable>
-      <Text style={st.title} accessibilityRole="header">{title}</Text>
-      {showKey ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Change key and scale" onPress={() => setOpen(true)} style={st.key}>
-          <Text style={st.keyText}>{noteName(root, theory.flats)} {shortScaleName(scale)}</Text>
-        </Pressable>
-      ) : (
-        <View style={[st.key, { opacity: 0 }]} pointerEvents="none">
-          <Text style={st.keyText}>{noteName(root, theory.flats)} {shortScaleName(scale)}</Text>
-        </View>
-      )}
+      <View style={st.middle}>
+        <Text style={st.title} accessibilityRole="header">{title}</Text>
+        {showKey ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Key: ${keyName}. Change key and scale`} hitSlop={{ top: 4, bottom: 10, left: 20, right: 20 }} onPress={() => setOpen(true)} style={st.key}>
+            <Text style={st.keyText}>{keyName}{'\u00a0'}⌄</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {/* Same width as the back button, so the title sits in the middle. */}
+      <View style={st.back} />
       <KeySheet visible={open} onClose={() => setOpen(false)} />
     </View>
   );
@@ -54,8 +55,8 @@ const st = StyleSheet.create({
     zIndex: 2,
   },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  middle: { flex: 1, alignItems: 'center', paddingVertical: 6 },
   title: {
-    flex: 1,
     textAlign: 'center',
     fontFamily: fonts.title,
     fontSize: 19,
@@ -65,6 +66,6 @@ const st = StyleSheet.create({
     textShadowColor: 'rgba(96,165,250,0.6)',
     textShadowRadius: 10,
   },
-  key: { minWidth: 44, height: 44, paddingHorizontal: 10, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
-  keyText: { fontFamily: fonts.label, fontSize: 13, color: colors.neonSoft },
+  key: { minHeight: 28, justifyContent: 'center' },
+  keyText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.neonSoft, textAlign: 'center' },
 });

@@ -58,15 +58,6 @@ export const SCALE_GROUPS: { title: string; ids: number[] }[] = [
 ];
 export const MODE_NAMES = ['Ionian', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Aeolian', 'Locrian'];
 
-/** Short scale names for compact UI ("A min", "C maj"). */
-export function shortScaleName(scale: number): string {
-  const n = SCALES[scale].name;
-  if (scale === 0) return 'maj';
-  if (scale === 5) return 'min';
-  if (n === 'Locrian ♮6') return 'loc♮6';
-  return n.replace(/^Ethiopian /, '').split(' ')[0].slice(0, 4).toLowerCase();
-}
-
 /** Keys whose parent major key is F, Bb, Eb, Ab, Db or Gb are written with flats. */
 export function usesFlats(root: number, scale: number): boolean {
   return [5, 10, 3, 8, 1, 6].includes(mod12(root + SCALES[scale].parentOffset));

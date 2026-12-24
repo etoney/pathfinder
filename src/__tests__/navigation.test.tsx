@@ -16,7 +16,7 @@ it('switches between all pages without errors', async () => {
   await renderRouter(path.resolve(__dirname, '../app'), { initialUrl: '/' });
   await act(async () => { jest.advanceTimersByTime(2000); });
   for (let round = 0; round < 3; round++) {
-    for (const [tab, text] of [['scales', 'Scale type'], ['chords', 'Chord type'], ['dictionary', 'Name a chord on the neck'], ['more', 'Left-handed mode'], ['index', 'Current key']]) {
+    for (const [tab, text] of [['scales', 'Chords in this key'], ['chords', 'Chord type'], ['dictionary', 'Name a chord on the neck'], ['more', 'Left-handed mode'], ['index', 'Current key']]) {
       await act(async () => { fireEvent.press(screen.getByTestId(`tab-${tab}`)); });
       await act(async () => { jest.advanceTimersByTime(500); });
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
