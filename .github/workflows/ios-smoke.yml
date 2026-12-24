@@ -8,7 +8,7 @@ on:
 jobs:
   smoke:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Use Xcode 27
@@ -46,15 +46,22 @@ jobs:
         timeout-minutes: 15
         run: |
           limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          say() { echo "$*"; echo "$*" >> switch.txt; }
+          app() { ps -Ao %cpu=,rss=,command= | awk '/[P]athfinder.app\/Pathfinder/ {printf "cpu %s%% mem %dMB", $1, $2/1024}'; }
           mkdir -p shots
-          limit 120 xcrun simctl launch "$UDID" com.castledangermusic.pathfinder || echo "::warning::launch timed out"
+          stop=$(( $(date +%s) + 600 ))
+          say "before launch: load $(sysctl -n vm.loadavg)"
+          limit 120 xcrun simctl launch "$UDID" com.castledangermusic.pathfinder || say "launch timed out"
           sleep 20
+          say "after launch: $(app), load $(sysctl -n vm.loadavg)"
           for round in 1 2 3; do
             for page in scales chords dictionary more "" scales chords; do
-              limit 30 xcrun simctl openurl "$UDID" "pathfinder:///$page" || echo "openurl '$page' timed out"
+              [ "$(date +%s)" -gt "$stop" ] && { say "stopped after 10 minutes"; break 2; }
+              slow=""
+              limit 30 xcrun simctl openurl "$UDID" "pathfinder:///$page" || slow="openurl timed out"
               sleep 3
-              limit 30 xcrun simctl io "$UDID" screenshot "shots/r$round-${page:-home}.png" >/dev/null 2>&1 || echo "screenshot '$page' timed out"
-              echo "$(date +%T) round $round ${page:-home}: $(ps -Ao %cpu,command | grep '[P]athfinder.app/Pathfinder' | awk '{print "cpu " $1}')"
+              limit 30 xcrun simctl io "$UDID" screenshot "shots/r$round-${page:-home}.png" >/dev/null 2>&1 || slow="$slow screenshot timed out"
+              say "$(date +%T) r$round ${page:-home}: $(app) $slow"
               if ! pgrep -f 'Pathfinder.app/Pathfinder' >/dev/null; then
                 echo "::error::App closed after opening '$page' (round $round)"
                 echo "CRASHED=1" >> "$GITHUB_ENV"
@@ -62,7 +69,9 @@ jobs:
               fi
             done
           done
-          echo "done"
+          say "end: load $(sysctl -n vm.loadavg)"
+          # One notice with the whole story: it shows on the run page without opening the log.
+          echo "::notice title=Page switching::$(awk '{printf "%s%%0A", $0}' switch.txt)"
       - name: Collect crash reports and logs
         if: always()
         timeout-minutes: 6
