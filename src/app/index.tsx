@@ -3,16 +3,18 @@ import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { GearButton } from '../components/GearButton';
 import { KeySheet } from '../components/KeySheet';
 import { useApp } from '../state/AppState';
 import { INSTRUMENTS, SCALES, noteName } from '../theory';
 import { GradientTitle, Label } from '../ui/kit';
 import { colors, fonts, glow } from '../ui/theme';
 
-const TILES: { route: '/scales' | '/chords' | '/dictionary' | '/more'; title: string; sub: string; icon: string }[] = [
-  { route: '/scales', title: 'Scales', sub: 'Scales and modes on the neck, CAGED and 3-per-string', icon: 'M7 7h10v10H7zM7 10.3h10M7 13.6h10M10.3 7v10M13.6 7v10' },
-  { route: '/chords', title: 'Chords', sub: 'Charts for every chord in the key', icon: 'M8 6h8M8 6v12M10.7 6v12M13.3 6v12M16 6v12M8 10h8M8 14h8' },
-  { route: '/dictionary', title: 'Dictionary', sub: 'Look up any chord and build a progression', icon: 'M6.5 8c0-.6.4-1 1-1H11.5v10H7.5c-.6 0-1-.4-1-1zM17.5 8c0-.6-.4-1-1-1H12.5v10H16.5c.6 0 1-.4 1-1z' },
+const TILES: { route: '/scales' | '/chords' | '/tap' | '/charts' | '/more'; title: string; sub: string; icon: string }[] = [
+  { route: '/scales', title: 'Scales', sub: 'Scales and modes on the neck, CAGED and 3 notes per string', icon: 'M7 7h10v10H7zM7 10.3h10M7 13.6h10M10.3 7v10M13.6 7v10' },
+  { route: '/chords', title: 'Chords', sub: 'The chords in your key, and any other chord, with all their shapes', icon: 'M8 6h8M8 6v12M10.7 6v12M13.3 6v12M16 6v12M8 10h8M8 14h8' },
+  { route: '/tap', title: 'Tap', sub: 'Tap notes on the neck to name the chord', icon: 'M7 8h10M7 12h10M7 16h10M9.5 7v10M14.5 7v10M12 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z' },
+  { route: '/charts', title: 'Charts', sub: 'Build, play and share your chord charts', icon: 'M6.5 9h4.5v6H6.5zM13 9h4.5v6H13zM11 12h2' },
   { route: '/more', title: 'Instrument', sub: '', icon: 'M6 9h12M6 15h12M9 7v4M15 13v4' },
 ];
 
@@ -38,12 +40,7 @@ export default function Home() {
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 24 }}>
       <View style={st.hero}>
         <Image source={require('../../assets/images/tower2.png')} style={st.tower} resizeMode="contain" accessibilityIgnoresInvertColors />
-        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.navigate('/more')} style={st.gear}>
-          <Svg width={38} height={38} viewBox="0 0 38 38" fill="none">
-            <Path d="M12 2h14l10 10v14L26 36H12L2 26V12z" fill="rgba(6,17,49,0.6)" stroke={colors.neonBright} strokeWidth={1.6} />
-            <Path d="M19 14.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM19 10v3M19 25v3M10 19h3M25 19h3M12.6 12.6l2.1 2.1M23.3 23.3l2.1 2.1M12.6 25.4l2.1-2.1M23.3 14.7l2.1-2.1" stroke={colors.neonSoft} strokeWidth={1.4} />
-          </Svg>
-        </Pressable>
+        <GearButton style={st.gear} />
         <View style={st.byline}>
           <Image source={require('../../assets/images/crest.png')} style={st.crest} resizeMode="contain" accessibilityLabel="Castle Danger crest" />
           <View style={{ gap: 4 }}>
@@ -51,14 +48,17 @@ export default function Home() {
             <Text style={st.by2}>Music Company</Text>
           </View>
         </View>
-        <GradientTitle text="PATHFINDER" size={Math.min(52, titleW / 6.4)} width={titleW} palette="chrome" />
-        <GradientTitle text="SCALES & CHORDS" size={Math.min(29, titleW / 11.5)} width={titleW} palette="neon" />
+        {/* zIndex: browsers otherwise paint the castle over the end of the title */}
+        <View style={{ zIndex: 1 }}>
+          <GradientTitle text="PATHFINDER" size={Math.min(52, titleW / 6.9)} width={titleW} palette="chrome" />
+          <GradientTitle text="SCALES & CHORDS" size={Math.min(29, titleW / 11.5)} width={titleW} palette="neon" />
+        </View>
         <View style={st.divider}>
           <View style={st.line} />
           <Text style={st.gb}>Guitar & Bass</Text>
           <View style={st.line} />
         </View>
-        <Text style={st.tag}>Scales, chords and progressions.{'\n'}Learn the whole neck.</Text>
+        <Text style={st.tag}>Scales, chords and charts.{'\n'}Learn the whole neck.</Text>
       </View>
 
       <View style={{ paddingHorizontal: 16, gap: 10 }}>
@@ -90,7 +90,7 @@ export default function Home() {
 const st = StyleSheet.create({
   hero: { paddingHorizontal: 16, paddingBottom: 14, minHeight: 300 },
   tower: { position: 'absolute', right: 0, top: 0, width: 190, height: 210, opacity: 0.9 },
-  gear: { position: 'absolute', right: 12, top: 12, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  gear: { position: 'absolute', right: 12, top: 12, zIndex: 2 },
   byline: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 6, marginBottom: 6 },
   crest: { width: 88, height: 88 },
   by1: { fontFamily: fonts.labelMedium, fontSize: 14, letterSpacing: 2.8, textTransform: 'uppercase', color: '#dbe4f5' },

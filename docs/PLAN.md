@@ -40,14 +40,32 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 - CI (typecheck, lint, tests, web bundle) and a TestFlight workflow.
 
 **M2: sound**
-- Plucked-string synth (Karplus-Strong like the prototype) rendered to audio buffers, offline.
+- Recorded notes mixed into audio buffers, offline (Karplus-Strong pluck until they load).
 - Single-note taps on the neck sound; chords only from play buttons (never on tap/add); Play scale;
   progression loop playback at the tempo.
 
 **M3: sharing and polish**
 - Share PDF chord chart in Chord Wizard's layout (share sheet).
-- Landscape full-neck view, drag-to-reorder, saved progressions and favourites.
+- Favourites.
 - Accessibility pass (VoiceOver labels on every dot), Dynamic Type, iPad layout check.
+
+**Build 14: usability, function and appearance pass**
+- Every + Add confirms with View and Undo; Clear, remove and delete can be undone; all buttons are 44 pt or more.
+- Progression bar above the tabs (play from any page, tap to edit). Several saved progressions (`src/state/songs.ts`).
+- Chord lengths of ½, 1, 2 or 4 bars, hold and drag to reorder, count-in and click.
+- Full neck sideways on Scales and Tap; other pages stay upright.
+- Recorded guitar and bass (`assets/sounds`, made by `tool/sounds/render.py` from FluidR3 GM, MIT); the guitar is nylon-string from build 18.
+
+**Build 18: separate pages**
+- Home opens from the crest, Settings from the gear.
+
+**Build 19: one Chords page**
+- Chords and Dictionary are one page: the key's triads, big chart, modifier box (makes any chord), all or CAGED shapes.
+- Tabs: Scales, Chords, Tap, Progressions.
+
+**Build 25: one key**
+- (Build 27: the Progressions page is called Charts, route `charts`.)
+- Every page shows the key in its header, which opens the key picker. The open progression is in that key; each saved one remembers its own.
 
 **M4: store**
 - App Store listing (name check, screenshots, privacy "no data collected"), Android build.

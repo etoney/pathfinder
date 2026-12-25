@@ -2,22 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { INSTRUMENTS, keyTheory, type ChordLevel, type FretPos, type InstrumentId, type KeyTheory } from '../theory';
+import { INSTRUMENTS, keyTheory, type BuiltChord, type InstrumentId, type KeyTheory } from '../theory';
+import {
+  copySong, deleteSong, editSong, keepKey, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, savedSongs, songTitle, startSong, takeKey,
+  type Library, type ProgressionChord, type Song, type SongInfo,
+} from './songs';
 
 export type ScaleDisplay = 'notes' | 'intervals' | 'degrees';
 export type ChordDisplay = 'fingers' | 'intervals' | 'notes';
-
-export interface ProgressionChord {
-  id: string;
-  name: string;
-  num: string;
-  /** Root pitch class (or bass for a single note). */
-  root: number;
-  /** Intervals of the chord, for re-spelling and the "out of key" check. */
-  ints: number[];
-  /** The exact shape that was added. */
-  pos: FretPos[];
-}
 
 export interface Settings {
   root: number;
@@ -28,13 +20,10 @@ export interface Settings {
   haptics: boolean;
   scaleDisplay: ScaleDisplay;
   chordDisplay: ChordDisplay;
-  chordLevel: ChordLevel;
-  bpm: number;
-  title: string;
-  /** The progression's own key on Dictionary ('None' or e.g. 'A minor'); separate from the app key. */
-  progKey: string;
-  /** Time signature of the progression, e.g. '4/4'. */
-  timeSig: string;
+  /** Metronome click while a progression plays. */
+  click: boolean;
+  /** One bar of clicks before a progression starts. */
+  countIn: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -46,26 +35,49 @@ const DEFAULTS: Settings = {
   haptics: true,
   scaleDisplay: 'notes',
   chordDisplay: 'fingers',
-  chordLevel: 0,
-  bpm: 92,
-  title: '',
-  progKey: 'None',
-  timeSig: '4/4',
+  click: false,
+  countIn: false,
 };
 
-interface AppStateValue extends Settings {
+/** A short message above the tab bar, with a way to take the change back. */
+export interface Toast {
+  id: string;
+  text: string;
+  undo?: () => void;
+  /** Offers "View", which opens the progression. */
+  view?: boolean;
+}
+
+interface AppStateValue extends Settings, SongInfo {
   set: (patch: Partial<Settings>) => void;
   theory: KeyTheory;
   tun: number[];
   bass: boolean;
+  /** The open progression. Its title, tempo, key and time signature are on this object too. */
   progression: ProgressionChord[];
-  addToProgression: (c: Omit<ProgressionChord, 'id'>, at?: number) => void;
+  songId: string;
+  /** The saved progressions; a blank one is not listed. */
+  songs: Song[];
+  setSong: (patch: Partial<SongInfo>) => void;
+  startSong: () => void;
+  openSong: (id: string) => void;
+  copySong: (id: string) => void;
+  deleteSong: (id: string) => void;
+  /** Adds after the selected chord, or at the end when none is selected. */
+  addToProgression: (c: Omit<ProgressionChord, 'id'>) => void;
   removeFromProgression: (id: string) => void;
-  moveInProgression: (id: string, delta: number) => void;
+  /** Moves a chord to another place in the list. */
+  moveInProgression: (from: number, to: number) => void;
+  /** Id of the chord selected on Charts. */
+  selectedChord: string | null;
+  selectChord: (id: string | null) => void;
+  setBars: (id: string, bars: number) => void;
   clearProgression: () => void;
-  /** Chord opened on the Chords page (index into the key chords), set from other pages. */
-  focusChord: number;
-  setFocusChord: (i: number) => void;
+  /** The chord on show on Chords: an index into the key chords, or a chord made in the builder. */
+  shownChord: number | BuiltChord;
+  showChord: (c: number | BuiltChord) => void;
+  toast: Toast | null;
+  hideToast: () => void;
   tap: () => void;
 }
 
@@ -74,17 +86,23 @@ const KEY = 'pathfinder.state.v1';
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
-  const [progression, setProgression] = useState<ProgressionChord[]>([]);
-  const [focusChord, setFocusChord] = useState(0);
+  const [library, setLibrary] = useState<Library>(newLibrary);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [shownChord, showChord] = useState<number | BuiltChord>(0);
+  const [selectedChord, selectChord] = useState<string | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
-        const saved = JSON.parse(raw) as { settings?: Partial<Settings>; progression?: ProgressionChord[] };
-        if (saved.settings) setSettings((s) => ({ ...s, ...saved.settings }));
-        if (saved.progression) setProgression(saved.progression);
+        const saved = JSON.parse(raw) as Parameters<typeof readLibrary>[0] & { settings?: Partial<Settings> };
+        const settingKeys = Object.keys(DEFAULTS) as (keyof Settings)[];
+        const kept = Object.fromEntries(settingKeys.filter((k) => saved.settings?.[k] !== undefined).map((k) => [k, saved.settings![k]]));
+        const from = { ...DEFAULTS, ...kept };
+        const { library: lib, key } = takeKey(readLibrary(saved), { root: from.root, scale: from.scale });
+        setSettings({ ...from, ...key });
+        setLibrary(lib);
       })
       .catch(() => {})
       .finally(() => { loaded.current = true; });
@@ -92,8 +110,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loaded.current) return;
-    AsyncStorage.setItem(KEY, JSON.stringify({ settings, progression })).catch(() => {});
-  }, [settings, progression]);
+    AsyncStorage.setItem(KEY, JSON.stringify({ settings, library })).catch(() => {});
+  }, [settings, library]);
 
   const set = useCallback((patch: Partial<Settings>) => setSettings((s) => {
     const next = { ...s, ...patch };
@@ -105,36 +123,86 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     if (settings.haptics && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
   }, [settings.haptics]);
 
+  const hideToast = useCallback(() => setToast(null), []);
+
+  /** Opens another song, and with it the key it was in. Reads the latest state, as Undo can come later. */
+  const latest = useRef({ settings, library });
+  useEffect(() => { latest.current = { settings, library }; }, [settings, library]);
+  const switchSong = useCallback((to: (l: Library) => Library) => {
+    const { root, scale } = latest.current.settings;
+    const { library: lib, key } = takeKey(to(keepKey(latest.current.library, { root, scale })), { root, scale });
+    setLibrary(lib);
+    set(key);
+  }, [set]);
+
+  const theory = useMemo(() => keyTheory(settings.root, settings.scale), [settings.root, settings.scale]);
+
   const value = useMemo<AppStateValue>(() => {
     const inst = INSTRUMENTS[settings.inst];
+    const { id: songId, progression, title, bpm, timeSig } = openSong(library);
+    const info = { progression, title, bpm, timeSig };
+    const edit = (change: (p: ProgressionChord[]) => ProgressionChord[]) =>
+      setLibrary((l) => editSong(l, songId, (x) => ({ ...x, progression: change(x.progression) })));
+    const say = (t: Omit<Toast, 'id'>) => setToast({ ...t, id: newId() });
     const tun = (inst.tunings[settings.tuning] ?? inst.tunings[0]).midi;
     return {
       ...settings,
       set,
-      theory: keyTheory(settings.root, settings.scale, settings.chordLevel),
+      theory,
       tun,
       bass: inst.bass,
-      progression,
-      addToProgression: (c, at) => setProgression((p) => {
-        const item = { ...c, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
-        const i = at == null ? p.length : Math.max(0, Math.min(p.length, at));
-        return [...p.slice(0, i), item, ...p.slice(i)];
-      }),
-      removeFromProgression: (id) => setProgression((p) => p.filter((x) => x.id !== id)),
-      moveInProgression: (id, delta) => setProgression((p) => {
-        const i = p.findIndex((x) => x.id === id);
-        const j = i + delta;
-        if (i < 0 || j < 0 || j >= p.length) return p;
-        const q = p.slice();
-        [q[i], q[j]] = [q[j], q[i]];
-        return q;
-      }),
-      clearProgression: () => setProgression([]),
-      focusChord,
-      setFocusChord,
+      ...info,
+      songId,
+      songs: savedSongs(library),
+      setSong: (patch) => setLibrary((l) => editSong(l, songId, (x) => ({ ...x, ...patch }))),
+      startSong: () => { setToast(null); switchSong(startSong); },
+      openSong: (id) => { setToast(null); switchSong((l) => ({ ...l, current: id })); },
+      copySong: (id) => { setToast(null); switchSong((l) => copySong(l, id)); },
+      deleteSong: (id) => {
+        const gone = keepKey(library, { root: settings.root, scale: settings.scale }).songs.find((x) => x.id === id);
+        if (!gone) return;
+        switchSong((l) => deleteSong(l, id));
+        say({ text: `${songTitle(gone)} deleted`, undo: () => switchSong((l) => restoreSong(l, gone)) });
+      },
+      addToProgression: (c) => {
+        const item = { ...c, id: newId() };
+        const after = progression.find((x) => x.id === selectedChord);
+        edit((p) => {
+          const i = after ? p.findIndex((x) => x.id === after.id) + 1 : p.length;
+          return [...p.slice(0, i), item, ...p.slice(i)];
+        });
+        /* The next chord goes in after this one, so several adds stay in order. */
+        if (after) selectChord(item.id);
+        say({
+          text: `${c.name} added${after ? ` after ${after.name}` : ''}`,
+          view: true,
+          undo: () => {
+            edit((p) => p.filter((x) => x.id !== item.id));
+            if (after) selectChord(after.id);
+          },
+        });
+      },
+      removeFromProgression: (id) => {
+        const gone = progression.find((x) => x.id === id);
+        edit((p) => p.filter((x) => x.id !== id));
+        if (gone) say({ text: `${gone.name} removed`, undo: () => edit(() => progression) });
+      },
+      moveInProgression: (from, to) => { setToast(null); edit((p) => moveItem(p, from, to)); },
+      setBars: (id, bars) => { setToast(null); edit((p) => p.map((x) => (x.id === id ? { ...x, bars } : x))); },
+      clearProgression: () => {
+        if (!progression.length) return;
+        edit(() => []);
+        say({ text: 'Chart cleared', undo: () => edit(() => progression) });
+      },
+      shownChord,
+      showChord,
+      selectedChord,
+      selectChord,
+      toast,
+      hideToast,
       tap,
     };
-  }, [settings, set, progression, focusChord, tap]);
+  }, [settings, set, switchSong, theory, library, shownChord, selectedChord, toast, hideToast, tap]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

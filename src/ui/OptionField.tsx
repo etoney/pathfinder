@@ -25,7 +25,7 @@ export function OptionField({ label, value, options, onChange, style }: {
         <Label>{label}</Label>
         <Text style={st.value} numberOfLines={1}>{value}{disabled ? '' : ' ⌄'}</Text>
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent supportedOrientations={['portrait', 'landscape']} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={st.scrim} onPress={() => setOpen(false)}>
           <View style={st.list}>
             <Text style={st.title}>{label}</Text>

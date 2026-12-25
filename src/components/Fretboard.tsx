@@ -19,13 +19,19 @@ export interface NeckDot {
   ring?: string;
 }
 
-const FRET_W = 56;
-const ROW_H = 36;
 const OPEN_W = 58;
 const TOP = 10;
+const END = 12;
+const NUMBERS = 24;
+
+/** Fret width and string spacing that fit the whole neck into a space. */
+export function neckFit(width: number, height: number, strings: number, frets = FRETS) {
+  return { fretW: (width - OPEN_W - END) / frets, rowH: Math.min(42, (height - TOP - NUMBERS) / strings) };
+}
+
 const INLAYS = [3, 5, 7, 9, 15, 17];
 
-export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusFret }: {
+export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusFret, fretW: FRET_W = 56, rowH: ROW_H = 36 }: {
   tun: number[];
   dots: NeckDot[];
   lefty?: boolean;
@@ -34,10 +40,13 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   onCellPress?: (string: number, fret: number) => void;
   /** When this changes, the neck scrolls so this fret is in the middle of the view. */
   focusFret?: number | null;
+  /** Size of one fret and one string row; see neckFit. */
+  fretW?: number;
+  rowH?: number;
 }) {
   const n = tun.length;
-  const width = OPEN_W + frets * FRET_W + 12;
-  const height = TOP + n * ROW_H + 24;
+  const width = OPEN_W + frets * FRET_W + END;
+  const height = TOP + n * ROW_H + NUMBERS;
   const rowY = (s: number) => TOP + (n - 1 - s) * ROW_H + ROW_H / 2;
   const fretX = (f: number) => {
     const x = f === 0 ? OPEN_W - 20 : OPEN_W + (f - 0.5) * FRET_W;
@@ -49,7 +58,7 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   };
   const boardTop = TOP + 4;
   const boardH = n * ROW_H - 8;
-  const boardX = lefty ? 12 : OPEN_W;
+  const boardX = lefty ? END : OPEN_W;
   const boardW = frets * FRET_W;
   const crest = Math.min(44, boardH - 8);
 

@@ -1,6 +1,6 @@
 import {
-  ALL_DICT_ENTRIES, DICT, INSTRUMENTS, STANDARD_GUITAR, buildEntry, builderOptions, defaultVoicing, dictChord, keyTheory,
-  SCALES, SCALE_GROUPS, nameChord, scalePositions, shapeString, spellTone, voicings,
+  ALL_DICT_ENTRIES, BUILDER_QUALITIES, DICT, INSTRUMENTS, STANDARD_GUITAR, buildEntry, builderOptions, builtChord, chordParts, defaultVoicing, dictChord, keyTheory,
+  SCALES, SCALE_GROUPS, nameChord, positionNotes, scalePositions, shapeString, spellTone, voicings,
 } from '..';
 
 const C = 0, D = 2, E = 4, G = 7, A = 9, B = 11;
@@ -99,7 +99,7 @@ describe('neck chord namer', () => {
 describe('scale positions', () => {
   it('puts every CAGED shape at its lowest playable spot (C major C shape = frets 0-3)', () => {
     const p = scalePositions(C, 0, STANDARD_GUITAR, 'g6', 0);
-    const cShape = p.find((x) => x.title === 'C shape')!;
+    const cShape = p.find((x) => x.kind === 'caged' && x.name === 'C')!;
     expect([cShape.lo, cShape.hi]).toEqual([0, 3]);
     const caged = p.filter((x) => x.kind === 'caged').map((x) => x.lo);
     expect(caged).toEqual([...caged].sort((a, b) => a - b));
@@ -136,5 +136,39 @@ describe('exotic and Ethiopian scales', () => {
   it('E Phrygian dominant has the Spanish chords', () => {
     const s = SCALES.findIndex((x) => x.name.startsWith('Phrygian dominant'));
     expect(keyTheory(4, s, 1).chords.map((c) => c.name)).toEqual(['E7', 'Fmaj7', 'G#dim7', 'Am(maj7)', 'Bm7b5', 'Cmaj7#5', 'Dm7']);
+  });
+});
+
+describe('chord builder', () => {
+  it('describes every chord it can build, and the chords of the common scales', () => {
+    BUILDER_QUALITIES.forEach((_, q) => builderOptions(q, 'None').s7.forEach((s7) => {
+      const { ints } = builtChord({ root: 0, q, s7, ex: 'None', al: 'None', bass: 'Root' });
+      expect(builtChord({ root: 0, bass: 'Root', ...chordParts(ints)! }).ints).toEqual(ints);
+    }));
+    for (const level of [0, 1] as const) {
+      for (let scale = 0; scale < 9; scale++) keyTheory(0, scale, level).chords.forEach((c) => expect({ name: c.name, parts: chordParts(c.ints) !== null }).toEqual({ name: c.name, parts: true }));
+    }
+    expect(chordParts([0, 4, 8, 10])).toEqual({ q: 3, s7: '7', ex: 'None', al: 'None' });
+  });
+});
+
+describe('playing a shape', () => {
+  it('plays every note of the shape, so no two shapes sound the same', () => {
+    const caged = scalePositions(C, 0, STANDARD_GUITAR, 'g6', 0).filter((p) => p.kind === 'caged');
+    const steps = SCALES[0].steps;
+    const [first, second] = caged.map((p) => positionNotes(p, C, steps, STANDARD_GUITAR));
+    expect([caged[0].lo, caged[0].hi, caged[1].lo, caged[1].hi]).toEqual([0, 3, 2, 6]);
+    expect([first[0], first[first.length - 1]]).toEqual([40, 67]);
+    expect([second[0], second[second.length - 1]]).toEqual([43, 69]);
+    for (let root = 0; root < 12; root++) {
+      /* In a few five-note scales two CAGED shapes really hold the same pitches, on other strings. */
+      SCALES.forEach((sc, i) => {
+        if (sc.steps.length !== 7) return;
+        for (const kind of ['caged', 'nps']) {
+          const runs = scalePositions(root, i, STANDARD_GUITAR, 'g6', 0).filter((p) => p.kind === kind).map((p) => positionNotes(p, root, sc.steps, STANDARD_GUITAR).join());
+          expect(new Set(runs).size).toBe(runs.length);
+        }
+      });
+    }
   });
 });

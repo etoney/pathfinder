@@ -1,6 +1,6 @@
 # Pathfinder Scales & Chords
 
-Scales, chords and progressions for guitar and bass. By Castle Danger Music Company.
+Scales, chords and charts for guitar and bass. By Castle Danger Music Company.
 
 Built with Expo (React Native) for iOS first (TestFlight), Android later.
 

@@ -145,3 +145,36 @@ export function buildEntry(q: number, s7In: string, exIn: string, alIn: string):
   if (al !== 'None') body += al.replace(/ /g, '');
   return [body, 'Built chord', set];
 }
+
+/** A chord as chosen in the builder. */
+export interface BuiltChord {
+  root: number;
+  /** Index into BUILDER_QUALITIES. */
+  q: number;
+  s7: string;
+  ex: string;
+  al: string;
+  /** 'Root' or a note name from FLATS. */
+  bass: string;
+}
+
+export function builtChord({ root, q, s7, ex, al, bass }: BuiltChord): Chord {
+  return dictChord(root, buildEntry(q, s7, ex, al), bass === 'Root' ? null : FLATS.indexOf(bass), q === 1 || q === 2);
+}
+
+type ChordParts = Pick<BuiltChord, 'q' | 's7' | 'ex' | 'al'>;
+let partsByInts: Map<string, ChordParts> | null = null;
+
+/** The builder choices that make these intervals, with as few alterations as possible. Null for chords only odd scales have. */
+export function chordParts(ints: number[]): ChordParts | null {
+  if (!partsByInts) {
+    const all: ChordParts[] = BUILDER_QUALITIES.flatMap((_, q) => builderOptions(q, 'None').s7.flatMap((s7) =>
+      builderOptions(q, s7).ext.flatMap((ex) => builderOptions(q, s7, ex).alt.map((al) => ({ q, s7, ex, al })))));
+    partsByInts = new Map();
+    for (const p of [...all.filter((x) => x.al === 'None'), ...all.filter((x) => x.al !== 'None')]) {
+      const key = buildEntry(p.q, p.s7, p.ex, p.al)[2].join();
+      if (!partsByInts.has(key)) partsByInts.set(key, p);
+    }
+  }
+  return partsByInts.get(ints.join()) ?? null;
+}

@@ -30,7 +30,7 @@ export function ChordChart({ pos, tun, rootPc, size = 'small', mode = 'fingers',
   const base = hi <= 4 ? 1 : lo;
   const rows = Math.max(4, hi - base + 1);
   const pad = big ? 14 : 4;
-  const w = lm + (n - 1) * sp + pad + (big ? 24 : 8);
+  const w = lm + (n - 1) * sp + pad + (big ? 24 : 14);
   const h = by + rows * fh + 6;
   const col = (s: number) => (lefty ? n - 1 - s : s);
   const x = (s: number) => lm + col(s) * sp;

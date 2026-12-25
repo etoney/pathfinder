@@ -1,18 +1,23 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useApp } from '../state/AppState';
-import { noteName, shortScaleName } from '../theory';
+import { SCALES, noteName } from '../theory';
 import { colors, fonts, glow } from '../ui/theme';
+import { GearButton } from './GearButton';
 import { KeySheet } from './KeySheet';
 
-/** Back arrow, chrome Cinzel title and the current-key pill (opens the key picker). */
-export function ScreenHeader({ title, showKey = true }: { title: string; showKey?: boolean }) {
+/**
+ * Back arrow, crest and chrome title (together they open Home), Settings gear and, under the title,
+ * the full name of the current key (opens the key picker).
+ */
+export function ScreenHeader({ title, gear = true }: { title: string; gear?: boolean }) {
   const insets = useSafeAreaInsets();
   const { root, scale, theory } = useApp();
   const [open, setOpen] = useState(false);
+  const keyName = `${noteName(root, theory.flats)} ${SCALES[scale].name}`;
   return (
     <View style={[st.bar, { paddingTop: insets.top }]}>
       <Pressable
@@ -25,16 +30,17 @@ export function ScreenHeader({ title, showKey = true }: { title: string; showKey
           <Path d="M19 12H5M12 19l-7-7 7-7" />
         </Svg>
       </Pressable>
-      <Text style={st.title} accessibilityRole="header">{title}</Text>
-      {showKey ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Change key and scale" onPress={() => setOpen(true)} style={st.key}>
-          <Text style={st.keyText}>{noteName(root, theory.flats)} {shortScaleName(scale)}</Text>
+      <View style={st.middle}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Home" hitSlop={{ top: 8, bottom: 0 }} onPress={() => router.navigate('/')} style={({ pressed }) => [st.home, pressed && { opacity: 0.6 }]}>
+          <Image source={require('../../assets/images/crest.png')} style={st.crest} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Text style={st.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
         </Pressable>
-      ) : (
-        <View style={[st.key, { opacity: 0 }]} pointerEvents="none">
-          <Text style={st.keyText}>{noteName(root, theory.flats)} {shortScaleName(scale)}</Text>
-        </View>
-      )}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Key: ${keyName}. Change key and scale`} hitSlop={{ top: 0, bottom: 14, left: 20, right: 20 }} onPress={() => setOpen(true)} style={st.key}>
+          <Text style={st.keyText}>{keyName}{'\u00a0'}⌄</Text>
+        </Pressable>
+      </View>
+      {/* Same width as the back button, so the title sits in the middle. */}
+      {gear ? <GearButton size={34} /> : <View style={st.back} />}
       <KeySheet visible={open} onClose={() => setOpen(false)} />
     </View>
   );
@@ -54,17 +60,20 @@ const st = StyleSheet.create({
     zIndex: 2,
   },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  middle: { flex: 1, alignItems: 'center', paddingVertical: 6 },
+  home: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, maxWidth: '100%' },
+  crest: { width: 34, height: 34 },
   title: {
-    flex: 1,
+    flexShrink: 1,
     textAlign: 'center',
     fontFamily: fonts.title,
     fontSize: 19,
-    letterSpacing: 2.6,
+    letterSpacing: 2,
     textTransform: 'uppercase',
     color: '#e8f0ff',
     textShadowColor: 'rgba(96,165,250,0.6)',
     textShadowRadius: 10,
   },
-  key: { minWidth: 44, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
-  keyText: { fontFamily: fonts.label, fontSize: 13, color: colors.neonSoft },
+  key: { minHeight: 28, justifyContent: 'center' },
+  keyText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.neonSoft, textAlign: 'center' },
 });

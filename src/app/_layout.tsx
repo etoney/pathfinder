@@ -5,13 +5,16 @@ import { useFonts } from 'expo-font';
 import { Tabs, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LaunchScreen } from '../components/LaunchScreen';
 import { TabBar } from '../components/TabBar';
+import { ToastBar } from '../components/ToastBar';
 import { AppStateProvider } from '../state/AppState';
+import { PlayerProvider } from '../state/Player';
 import { installCrashLog, saveError } from '../state/crashLog';
+import { OrientationGate } from '../ui/orientation';
 import { colors } from '../ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -50,6 +53,8 @@ export default function RootLayout() {
     SairaCondensed_500Medium, SairaCondensed_600SemiBold, SairaCondensed_700Bold,
   });
 
+  const [tabBarHeight, setTabBarHeight] = useState(0);
+
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync().catch(() => {});
   }, [loaded]);
@@ -59,11 +64,12 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppStateProvider>
+      <PlayerProvider>
         <StatusBar style="light" />
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
           <Tabs
             backBehavior="history"
-            tabBar={(props) => <TabBar {...props} />}
+            tabBar={(props) => <TabBar {...props} onHeight={setTabBarHeight} />}
             screenOptions={{
               headerShown: false,
               sceneStyle: { backgroundColor: colors.bg },
@@ -75,11 +81,15 @@ export default function RootLayout() {
             <Tabs.Screen name="index" />
             <Tabs.Screen name="scales" />
             <Tabs.Screen name="chords" />
-            <Tabs.Screen name="dictionary" />
+            <Tabs.Screen name="tap" />
+            <Tabs.Screen name="charts" />
             <Tabs.Screen name="more" />
           </Tabs>
+          <ToastBar tabBarHeight={tabBarHeight} />
+          <OrientationGate />
           <LaunchScreen />
         </View>
+      </PlayerProvider>
       </AppStateProvider>
     </SafeAreaProvider>
   );

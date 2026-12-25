@@ -2,6 +2,7 @@
  * Progression chord chart as a PDF, built with no libraries in the same layout as Chord Wizard's
  * export (ported 1:1 from the prototype's chartPDF/buildPDF). Returns the file bytes.
  */
+import { barsLabel } from '../state/songs';
 import { fingers, mod12, type FretPos } from '../theory';
 
 export interface PdfItem {
@@ -11,6 +12,8 @@ export interface PdfItem {
   out: string[];
   pos: FretPos[];
   rootPc: number;
+  /** Length in bars, printed under the name when it isn't 1. */
+  bars?: number;
 }
 
 export interface PdfOptions {
@@ -18,7 +21,7 @@ export interface PdfOptions {
   items: PdfItem[];
   tun: number[];
   bass: boolean;
-  /** Leave out for a progression with no key (Dictionary page). */
+  /** Leave out for a progression with no key. */
   keyName?: string;
   bpm: number;
   timeSig?: string;
@@ -26,7 +29,7 @@ export interface PdfOptions {
   scaleNotes?: string[];
 }
 
-const W1252: Record<string, number> = { '–': 150, '—': 151, '·': 183, '°': 176, 'ø': 248, '’': 146, '•': 149 };
+const W1252: Record<string, number> = { '½': 189, '–': 150, '—': 151, '·': 183, '°': 176, 'ø': 248, '’': 146, '•': 149 };
 const pdfClean = (x: string) => String(x).replace(/♭/g, 'b').replace(/♯/g, '#');
 function pdfStr(x: string) {
   let o = '';
@@ -117,7 +120,8 @@ export function chartPDF(o: PdfOptions): Uint8Array {
   const P = o.items, n = o.tun.length, anyOut = P.some((x) => x.out.length);
   text('CASTLE DANGER MUSIC COMPANY', M, 50, 9, true, RED);
   text(o.title, M, 78, 24, true);
-  text([...(o.keyName ? ['Key: ' + o.keyName] : []), P.length + ' chord' + (P.length > 1 ? 's' : ''), ...(o.timeSig ? [o.timeSig] : []), o.bpm + ' BPM', o.inst].join('   ·   '), M, 98, 11, false, MUT);
+  const facts = [...(o.keyName ? ['Key: ' + o.keyName] : []), P.length + ' chord' + (P.length > 1 ? 's' : ''), ...(o.timeSig ? [o.timeSig] : []), o.bpm + ' BPM', o.inst].join('   ·   ');
+  text(facts, M, 98, Math.min(11, (11 * (PW - 2 * M)) / tw(facts, 11, false)), false, MUT);
   let y = 124;
   wrap(P.map((x) => x.name + (x.out.length ? '*' : '')), 14, true, PW - 2 * M).forEach((l) => { text(l, M, y, 14, true); y += 19; });
   if (P.some((x) => x.num)) wrap(P.map((x) => x.num + (x.out.length ? '*' : '')), 10, false, PW - 2 * M).forEach((l) => { text(l, M, y - 3, 10, false, MUT); y += 14; });
@@ -143,7 +147,8 @@ export function chartPDF(o: PdfOptions): Uint8Array {
       text('OUT OF KEY', x0 + CW - 7, y + 13, 7, true, RED, 'r');
     }
     text(x.name, cx, y + 20, 16, true, INK, 'c');
-    text(x.num + (x.out.length ? '  ·  ' + x.out.join(' ') : ''), cx, y + 33, 9, !!x.out.length, x.out.length ? RED : MUT, 'c');
+    const length = x.bars === undefined || x.bars === 1 ? '' : barsLabel(x.bars);
+    text([x.num, length].filter(Boolean).join('  ·  ') + (x.out.length ? '  ·  ' + x.out.join(' ') : ''), cx, y + 33, 9, !!x.out.length, x.out.length ? RED : MUT, 'c');
     const fd = fr.filter((v) => v > 0);
     const mx = fd.length ? Math.max(...fd) : 0, mn = fd.length ? Math.min(...fd) : 1, base = mx <= 5 ? 1 : mn;
     for (let r = 0; r <= 5; r++) line(L, T + r * G, L + 75, T + r * G, r === 0 && base === 1 ? 3.2 : 0.7, r === 0 && base === 1 ? INK : MUT);

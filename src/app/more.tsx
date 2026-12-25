@@ -17,7 +17,7 @@ export default function More() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Settings" />
+      <ScreenHeader title="Settings" gear={false} />
       <ScrollView contentContainerStyle={st.page}>
         <Panel style={{ gap: 8 }}>
           <Label>Instrument</Label>
@@ -45,19 +45,19 @@ export default function More() {
         </Panel>
 
         <Panel style={{ gap: 8 }}>
-          <Label>Chord chart display</Label>
+          <Label>Chord diagram display</Label>
           <Segmented
             options={[{ value: 'fingers', label: 'Fingers' }, { value: 'intervals', label: 'Intervals' }, { value: 'notes', label: 'Notes' }]}
             value={chordDisplay}
             onChange={(v) => { tap(); set({ chordDisplay: v }); }}
           />
-          <Hint>What the dots on the main chord chart show.</Hint>
+          <Hint>What the dots on the main chord diagram show.</Hint>
         </Panel>
 
         <Panel style={st.switchRow}>
           <View style={{ flex: 1 }}>
             <Text style={st.switchTitle}>Left-handed mode</Text>
-            <Hint>Flips the neck and every chord chart.</Hint>
+            <Hint>Flips the neck and every chord diagram.</Hint>
           </View>
           <Switch value={lefty} onValueChange={(v) => set({ lefty: v })} trackColor={{ true: colors.neon, false: '#1e293b' }} />
         </Panel>
@@ -88,6 +88,7 @@ export default function More() {
               <Hint>Version {version} · by Castle Danger Music Company</Hint>
             </View>
           </View>
+          <Hint>Guitar and bass recordings: FluidR3 GM, © 2000-2002, 2008 Frank Wen, used under the MIT license.</Hint>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://castledangermusic.com')} style={st.link}>
             <Text style={st.linkText}>castledangermusic.com</Text>
           </Pressable>

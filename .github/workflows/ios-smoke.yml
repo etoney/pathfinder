@@ -8,7 +8,7 @@ on:
 jobs:
   smoke:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Use Xcode 27
@@ -41,33 +41,48 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/Pathfinder.app
       # Switch pages the way a person does (deep links into each tab), several rounds, checking the app stays up.
+      # simctl can hang on a busy runner, so every call has a time limit and only a missing process counts as a crash.
       - name: Switch between pages
+        timeout-minutes: 15
         run: |
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          say() { echo "$*"; echo "$*" >> switch.txt; }
+          app() { ps -Ao %cpu=,rss=,command= | awk '/[P]athfinder.app\/Pathfinder/ {printf "cpu %s%% mem %dMB", $1, $2/1024}'; }
           mkdir -p shots
-          xcrun simctl launch "$UDID" com.castledangermusic.pathfinder
-          sleep 10
+          stop=$(( $(date +%s) + 600 ))
+          say "before launch: load $(sysctl -n vm.loadavg)"
+          limit 120 xcrun simctl launch "$UDID" com.castledangermusic.pathfinder || say "launch timed out"
+          sleep 20
+          say "after launch: $(app), load $(sysctl -n vm.loadavg)"
           for round in 1 2 3; do
-            for page in scales chords dictionary more "" scales chords; do
-              xcrun simctl openurl "$UDID" "pathfinder:///$page" || true
+            for page in scales chords tap charts more "" scales chords; do
+              [ "$(date +%s)" -gt "$stop" ] && { say "stopped after 10 minutes"; break 2; }
+              slow=""
+              limit 30 xcrun simctl openurl "$UDID" "pathfinder:///$page" || slow="openurl timed out"
               sleep 3
-              xcrun simctl io "$UDID" screenshot "shots/r$round-${page:-home}.png" >/dev/null 2>&1 || true
-              if ! xcrun simctl spawn "$UDID" launchctl list | grep -q pathfinder; then
+              limit 30 xcrun simctl io "$UDID" screenshot "shots/r$round-${page:-home}.png" >/dev/null 2>&1 || slow="$slow screenshot timed out"
+              say "$(date +%T) r$round ${page:-home}: $(app) $slow"
+              if ! pgrep -f 'Pathfinder.app/Pathfinder' >/dev/null; then
                 echo "::error::App closed after opening '$page' (round $round)"
                 echo "CRASHED=1" >> "$GITHUB_ENV"
                 break 2
               fi
             done
           done
-          echo "done"
+          say "end: load $(sysctl -n vm.loadavg)"
+          # One notice with the whole story: it shows on the run page without opening the log.
+          echo "::notice title=Page switching::$(awk '{printf "%s%%0A", $0}' switch.txt)"
       - name: Collect crash reports and logs
         if: always()
+        timeout-minutes: 6
         run: |
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           mkdir -p crash
           find ~/Library/Logs/DiagnosticReports -iname '*Pathfinder*' -exec cp {} crash/ \; 2>/dev/null || true
           ls -la crash
           for f in crash/*; do [ -f "$f" ] && { echo "=== $f"; head -c 6000 "$f"; echo; }; done
-          xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate 'process == "Pathfinder"' > crash/app-log.txt 2>/dev/null || true
-          grep -iE "unhandled js|fatal|exception|error|terminat|invariant|TypeError|ReferenceError" crash/app-log.txt | grep -v "Unable to obtain a task name port" | tail -120 || true
+          limit 240 xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate 'process == "Pathfinder"' > crash/app-log.txt 2>/dev/null || true
+          grep -iE "recordings could not|unhandled js|fatal|exception|error|terminat|invariant|TypeError|ReferenceError" crash/app-log.txt | grep -v "Unable to obtain a task name port" | tail -120 || true
           [ "${CRASHED:-0}" = "1" ] && exit 1 || true
       - uses: actions/upload-artifact@v4
         if: always()

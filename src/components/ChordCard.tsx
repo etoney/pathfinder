@@ -41,7 +41,7 @@ export function ChordCard({ name, num, pos, tun, rootPc, flats, lefty, bass, sel
           ) : null}
           {onPlay && onAdd ? <View style={st.sep} /> : null}
           {onAdd ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to progression`} onPress={onAdd} style={st.add}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to chart`} onPress={onAdd} style={st.add}>
               <Text style={st.addText}>+ Add</Text>
             </Pressable>
           ) : null}
@@ -61,6 +61,6 @@ const st = StyleSheet.create({
   none: { fontFamily: fonts.body, fontSize: 12, color: colors.dim, paddingVertical: 30 },
   foot: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border },
   sep: { width: 1, backgroundColor: colors.border },
-  add: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36 },
+  add: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   addText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.neonSoft },
 });

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { playChord } from '../audio/sound';
 import { useApp } from '../state/AppState';
 import { noteName, shapeString, voicings, type Chord, type Voicing } from '../theory';
@@ -10,21 +10,20 @@ import { ChordChart } from './ChordChart';
 import { PlayIcon } from './PlayIcon';
 
 /**
- * The big chord card (name, play, notes, All/CAGED shapes, chart, shape stepper, + Add) and the grid
- * of every voicing. Used for key chords on Chords and for dictionary chords on Dictionary.
+ * The big chord card (name, play, notes, chart, shape stepper, + Add) and, headed by the All / CAGED choice,
+ * the grid of every voicing.
  */
-export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }: {
+export function ChordExplorer({ chord, flats, onAdd, between }: {
   chord: Chord;
   flats: boolean;
   onAdd: (c: Chord, pos: Voicing['pos']) => void;
-  /** Hide the voicing grid behind a "Show all shapes" button (keeps long pages short). */
-  collapsibleGrid?: boolean;
-  /** Shown between the big chord card and the voicing grid (Chords puts the key chords here). */
+  /** Shown between the big chord card and the voicing grid. */
   between?: React.ReactNode;
 }) {
   const { tun, lefty, bass, chordDisplay, tap } = useApp();
+  /* Three shapes per row on every phone size. */
+  const cardW = Math.floor((Math.min(useWindowDimensions().width, 600) - 32 - 16) / 3);
   const [shapes, setShapes] = useState<'All' | 'CAGED'>('All');
-  const [showGrid, setShowGrid] = useState(false);
   /* the chosen shape resets whenever the chord, filter or tuning changes */
   const [shapePick, setShapePick] = useState({ key: '', idx: 0 });
 
@@ -44,7 +43,6 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
     tap();
     playChord(pos && pos.length ? pos.map(([s, f]) => tun[s] + f) : chord.ints.map((i) => 48 + chord.pc + i), bass);
   };
-  const gridOpen = !collapsibleGrid || showGrid;
 
   return (
     <>
@@ -57,14 +55,6 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
           </Pressable>
         </View>
         <Text style={st.notes}>{notes.join('  ')}</Text>
-        {!bass ? (
-          <Segmented
-            style={{ alignSelf: 'stretch' }}
-            options={[{ value: 'All', label: 'All shapes' }, { value: 'CAGED', label: 'CAGED shapes' }]}
-            value={shapes}
-            onChange={(x) => { tap(); setShapes(x); }}
-          />
-        ) : null}
         {v ? (
           <>
             <ChordChart pos={v.pos} tun={tun} rootPc={chord.pc} size="big" mode={chordDisplay} flats={flats} ints={chord.ints} lefty={lefty} bass={bass} />
@@ -76,7 +66,7 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
               </View>
               <SmallButton title="›" onPress={() => { tap(); setShapeIdx((shapeIdx + 1) % list.length); }} style={{ width: 44 }} />
             </View>
-            <SmallButton accent title="+ Add this shape to the progression" onPress={() => onAdd(chord, v.pos)} style={{ alignSelf: 'stretch', minHeight: 44 }} />
+            <SmallButton accent title="+ Add this shape to the chart" onPress={() => onAdd(chord, v.pos)} style={{ alignSelf: 'stretch', minHeight: 44 }} />
           </>
         ) : (
           <Hint style={{ paddingVertical: 40 }}>No playable shape on this tuning.</Hint>
@@ -84,32 +74,33 @@ export function ChordExplorer({ chord, flats, onAdd, collapsibleGrid, between }:
       </View>
 
       {between}
-      {list.length > 1 && collapsibleGrid ? (
-        <SmallButton title={showGrid ? 'Hide shapes' : `Show all ${list.length} shapes`} onPress={() => { tap(); setShowGrid(!showGrid); }} />
-      ) : null}
-      {list.length > 1 && gridOpen ? (
-        <>
-          {!collapsibleGrid ? <Label>Voicings</Label> : null}
-          <View style={st.grid}>
-            {list.map((x, i) => (
-              <ChordCard
-                key={i}
-                name={`${i + 1}`}
-                pos={x.pos}
-                tun={tun}
-                rootPc={chord.pc}
-                flats={flats}
-                lefty={lefty}
-                bass={bass}
-                selected={i === shapeIdx}
-                onPress={() => { tap(); setShapeIdx(i); }}
-                onAdd={() => onAdd(chord, x.pos)}
-                onPlay={() => play(x.pos)}
-              />
-            ))}
-          </View>
-        </>
-      ) : null}
+      {/* This choice also decides which shapes the big chart steps through. */}
+      {bass ? <Label>All shapes</Label> : (
+        <Segmented
+          options={[{ value: 'All', label: 'All shapes' }, { value: 'CAGED', label: 'CAGED shapes' }]}
+          value={shapes}
+          onChange={(x) => { tap(); setShapes(x); }}
+        />
+      )}
+      <View style={st.grid}>
+        {list.map((x, i) => (
+          <ChordCard
+            key={i}
+            name={`${i + 1}`}
+            pos={x.pos}
+            tun={tun}
+            rootPc={chord.pc}
+            flats={flats}
+            lefty={lefty}
+            bass={bass}
+            selected={i === shapeIdx}
+            onPress={() => { tap(); setShapeIdx(i); }}
+            onAdd={() => onAdd(chord, x.pos)}
+            onPlay={() => play(x.pos)}
+            width={cardW}
+          />
+        ))}
+      </View>
     </>
   );
 }
@@ -122,5 +113,5 @@ const st = StyleSheet.create({
   num: { fontFamily: fonts.label, fontSize: 15, color: colors.muted },
   notes: { fontFamily: fonts.label, fontSize: 15, letterSpacing: 3, color: colors.textSoft },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
