@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { playChord } from '../audio/sound';
 import { useApp } from '../state/AppState';
 import { noteName, shapeString, voicings, type Chord, type Voicing } from '../theory';
 import { Hint, Label, Segmented, SmallButton } from '../ui/kit';
+import { cardWidth, useContentWidth, useRoomy } from '../ui/layout';
 import { colors, fonts, glow } from '../ui/theme';
 import { ChordCard } from './ChordCard';
 import { ChordChart } from './ChordChart';
@@ -11,7 +12,7 @@ import { PlayIcon } from './PlayIcon';
 
 /**
  * The big chord card (name, play, notes, chart, shape stepper, + Add) and, headed by the All / CAGED choice,
- * the grid of every voicing.
+ * the grid of every voicing. On a big window the card stands beside the rest.
  */
 export function ChordExplorer({ chord, flats, onAdd, between }: {
   chord: Chord;
@@ -21,8 +22,11 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
   between?: React.ReactNode;
 }) {
   const { tun, lefty, bass, chordDisplay, tap } = useApp();
+  const roomy = useRoomy();
+  const contentW = useContentWidth();
+  const besideW = contentW - MAIN_W - 12;
   /* Three shapes per row on every phone size. */
-  const cardW = Math.floor((Math.min(useWindowDimensions().width, 600) - 32 - 16) / 3);
+  const cardW = roomy ? cardWidth(besideW, Math.floor(besideW / 124)) : cardWidth(contentW, 3);
   const [shapes, setShapes] = useState<'All' | 'CAGED'>('All');
   /* the chosen shape resets whenever the chord, filter or tuning changes */
   const [shapePick, setShapePick] = useState({ key: '', idx: 0 });
@@ -44,9 +48,8 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
     playChord(pos && pos.length ? pos.map(([s, f]) => tun[s] + f) : chord.ints.map((i) => 48 + chord.pc + i), bass);
   };
 
-  return (
-    <>
-      <View style={st.main}>
+  const main = (
+      <View style={[st.main, roomy && { width: MAIN_W }]}>
         <View style={st.mainHead}>
           <Text style={st.big}>{chord.name}</Text>
           {chord.num ? <Text style={st.num}>{chord.num}</Text> : null}
@@ -72,7 +75,9 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
           <Hint style={{ paddingVertical: 40 }}>No playable shape on this tuning.</Hint>
         )}
       </View>
-
+  );
+  const rest = (
+    <>
       {between}
       {/* This choice also decides which shapes the big chart steps through. */}
       {bass ? <Label>All shapes</Label> : (
@@ -103,9 +108,15 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
       </View>
     </>
   );
+  return roomy ? <View style={st.sideBySide}>{main}<View style={st.beside}>{rest}</View></View> : <>{main}{rest}</>;
 }
 
+/** Width of the big chord card on a big window. */
+const MAIN_W = 360;
+
 const st = StyleSheet.create({
+  sideBySide: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  beside: { flex: 1, minWidth: 0, gap: 12 },
   main: { alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, ...glow(colors.neonDeep, 14, 0.25) },
   mainHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   playBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 2 },

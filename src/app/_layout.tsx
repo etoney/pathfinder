@@ -1,6 +1,12 @@
-import { Cinzel_700Bold, Cinzel_800ExtraBold } from '@expo-google-fonts/cinzel';
-import { Saira_400Regular, Saira_500Medium, Saira_600SemiBold } from '@expo-google-fonts/saira';
-import { SairaCondensed_500Medium, SairaCondensed_600SemiBold, SairaCondensed_700Bold } from '@expo-google-fonts/saira-condensed';
+/* One weight at a time: the packages' main files bundle every weight. */
+import { Cinzel_700Bold } from '@expo-google-fonts/cinzel/700Bold';
+import { Cinzel_800ExtraBold } from '@expo-google-fonts/cinzel/800ExtraBold';
+import { Saira_400Regular } from '@expo-google-fonts/saira/400Regular';
+import { Saira_500Medium } from '@expo-google-fonts/saira/500Medium';
+import { Saira_600SemiBold } from '@expo-google-fonts/saira/600SemiBold';
+import { SairaCondensed_500Medium } from '@expo-google-fonts/saira-condensed/500Medium';
+import { SairaCondensed_600SemiBold } from '@expo-google-fonts/saira-condensed/600SemiBold';
+import { SairaCondensed_700Bold } from '@expo-google-fonts/saira-condensed/700Bold';
 import { useFonts } from 'expo-font';
 import { Tabs, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';

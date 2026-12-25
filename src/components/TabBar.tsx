@@ -3,7 +3,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { useLandscape } from '../ui/orientation';
+import { useRoomy } from '../ui/layout';
+import { useFullNeck } from '../ui/orientation';
 import { colors, fonts, glow } from '../ui/theme';
 import { ProgressionBar } from './ProgressionBar';
 
@@ -42,11 +43,13 @@ const LABELS: Record<string, string> = { scales: 'Scales', chords: 'Chords', tap
 export function TabBar({ state, emitter, navigateToTab, onHeight }: BottomTabBarProps & { onHeight: (h: number) => void }) {
   const insets = useSafeAreaInsets();
   /* Sideways is only for the full neck, which needs the whole screen. */
-  if (useLandscape()) return null;
+  const fullNeck = useFullNeck();
+  const roomy = useRoomy();
+  if (fullNeck) return null;
   return (
     <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
     <ProgressionBar />
-    <View style={[st.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+    <View style={[st.bar, { paddingBottom: Math.max(insets.bottom, 6) }, roomy && st.roomy]}>
       {state.routes.map((route, i) => {
         if (!LABELS[route.name]) return null;
         const on = state.index === i;
@@ -62,7 +65,7 @@ export function TabBar({ state, emitter, navigateToTab, onHeight }: BottomTabBar
               const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!on && !e.defaultPrevented) navigateToTab(route.key);
             }}
-            style={st.tab}
+            style={[st.tab, roomy && st.roomyTab]}
           >
             {on ? <View style={st.topLine} /> : null}
             {ICONS[route.name](c)}
@@ -78,6 +81,8 @@ export function TabBar({ state, emitter, navigateToTab, onHeight }: BottomTabBar
 
 const st = StyleSheet.create({
   bar: { flexDirection: 'row', backgroundColor: 'rgba(3,6,16,0.97)', borderTopWidth: 1, borderTopColor: colors.borderStrong, paddingTop: 6, ...glow(colors.neon, 14, 0.3) },
+  roomy: { justifyContent: 'center' },
+  roomyTab: { maxWidth: 140 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 58 },
   label: { fontFamily: fonts.label, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase' },
   labelOn: { textShadowColor: 'rgba(96,165,250,0.9)', textShadowRadius: 8 },

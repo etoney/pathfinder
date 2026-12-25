@@ -1,12 +1,13 @@
 /**
  * Offline guitar/bass sound: recorded notes (see samples.ts) mixed into a WAV file and played with
  * expo-audio. A strum or a whole progression loop is mixed into ONE file, so timing is sample-accurate
- * instead of depending on timers. Until the recordings have loaded, a Karplus-Strong pluck stands in.
+ * instead of depending on timers. Browsers play the same mix with Web Audio (webPlayer.ts). Until the recordings have loaded, a Karplus-Strong pluck stands in.
  */
 import { Platform } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { SR, recordedNote } from './samples';
+import { WebPlayer } from './webPlayer';
 
 export { SR };
 
@@ -102,7 +103,14 @@ export function mix(events: NoteEvent[], loopSeconds?: number): Float32Array {
   return out;
 }
 
-/** 16-bit mono PCM WAV. A loud mix is turned down as a whole: clipping would add out-of-tune overtones to chords. */
+/** Level for a whole mix. A loud one is turned down as a whole: clipping would add out-of-tune overtones to chords. */
+function level(samples: Float32Array): number {
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  return (32000 / 32768) * Math.min(1.2, 0.95 / (peak || 1));
+}
+
+/** 16-bit mono PCM WAV. */
 export function toWav(samples: Float32Array): Uint8Array {
   const n = samples.length;
   const buf = new ArrayBuffer(44 + n * 2);
@@ -114,21 +122,17 @@ export function toWav(samples: Float32Array): Uint8Array {
   str(36, 'data'); v.setUint32(40, n * 2, true);
   /* WAV is little-endian, like every phone this runs on; a typed array is much faster than DataView. */
   const pcm = new Int16Array(buf, 44, n);
-  let peak = 0;
-  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(samples[i]));
-  const gain = 32000 * Math.min(1.2, 0.95 / (peak || 1));
+  const gain = 32768 * level(samples);
   for (let i = 0; i < n; i++) pcm[i] = samples[i] * gain;
   return new Uint8Array(buf);
 }
 
 let modeSet = false;
 let fileNo = 0;
-const live = new Set<AudioPlayer>();
+type Player = AudioPlayer | WebPlayer;
+const live = new Set<Player>();
 
 function source(wav: Uint8Array): string {
-  if (Platform.OS === 'web') {
-    return URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }));
-  }
   /* A small ring of files: a new sound never overwrites one that is still playing. */
   const file = new File(Paths.cache, `pf-sound-${fileNo++ % 24}.wav`);
   file.write(wav);
@@ -136,8 +140,14 @@ function source(wav: Uint8Array): string {
 }
 
 /** Makes a player that is ready to play but not started. */
-function prepare(samples: Float32Array, loop = false): AudioPlayer | null {
+function prepare(samples: Float32Array, loop = false): Player | null {
   try {
+    if (Platform.OS === 'web') {
+      const web = new WebPlayer(samples, SR, level(samples));
+      web.loop = loop;
+      live.add(web);
+      return web;
+    }
     if (!modeSet) {
       modeSet = true;
       /* Play even with the ring/silent switch on, like a tuner or metronome app. */
@@ -152,7 +162,7 @@ function prepare(samples: Float32Array, loop = false): AudioPlayer | null {
   }
 }
 
-function start(samples: Float32Array): AudioPlayer | null {
+function start(samples: Float32Array): Player | null {
   const player = prepare(samples);
   if (!player) return null;
   player.play();
@@ -160,7 +170,7 @@ function start(samples: Float32Array): AudioPlayer | null {
   return player;
 }
 
-function release(player: AudioPlayer) {
+function release(player: Player) {
   if (!live.has(player)) return;
   live.delete(player);
   try { player.pause(); player.remove(); } catch { /* already gone */ }
@@ -239,13 +249,17 @@ export function playLoop(chords: LoopChord[], bpm: number, opts: { bass?: boolea
   if (!player) return null;
 
   /* Count-in: one bar of clicks in its own file, then the loop (already loaded) starts right behind it. */
-  let counting: AudioPlayer | null = null;
+  let counting: Player | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   if (countIn) {
     const { barLen, beat } = barTiming(bpm, timeSig);
     counting = prepare(mix(clicks(barLen, beat, barLen), barLen + 0.5));
   }
-  if (counting) {
+  if (counting && player instanceof WebPlayer) {
+    /* Both on the same audio clock, so the loop can be booked to start exactly on the beat. */
+    counting.play();
+    player.play(barTiming(bpm, timeSig).barLen);
+  } else if (counting) {
     const lead = counting;
     const { barLen } = barTiming(bpm, timeSig);
     const began = Date.now();
@@ -269,7 +283,7 @@ export function playLoop(chords: LoopChord[], bpm: number, opts: { bass?: boolea
       release(player);
     },
     index: () => {
-      if (counting) return -1;
+      if (player instanceof WebPlayer ? player.currentTime < 0 : counting) return -1;
       const t = (player.currentTime || 0) % total;
       let i = starts.length - 1;
       while (i > 0 && starts[i] > t) i--;

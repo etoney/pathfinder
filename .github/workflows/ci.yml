@@ -21,5 +21,9 @@ jobs:
         run: npx expo lint
       - name: Unit tests
         run: npx jest --ci
-      - name: Web build (smoke test that the app bundles)
-        run: npx expo export --platform web --output-dir dist
+      - name: WordPress plugin (also tests that the web app bundles)
+        run: npm run wordpress
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-plugin
+          path: dist/pathfinder-app-*.zip

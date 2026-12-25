@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
-import { useLandscape } from '../ui/orientation';
+import { useFullNeck } from '../ui/orientation';
 import { colors, fonts, glow } from '../ui/theme';
 import { openProgression } from './ProgressionBar';
 
@@ -13,7 +13,7 @@ const SECONDS = 5;
 export function ToastBar({ tabBarHeight }: { tabBarHeight: number }) {
   const { toast, hideToast, tap } = useApp();
   const insets = useSafeAreaInsets();
-  const landscape = useLandscape();
+  const fullNeck = useFullNeck();
   const onCharts = usePathname() === '/charts';
   useEffect(() => {
     if (!toast) return;
@@ -23,10 +23,10 @@ export function ToastBar({ tabBarHeight }: { tabBarHeight: number }) {
   }, [toast, hideToast]);
   if (!toast) return null;
   return (
-    <View pointerEvents="box-none" style={[st.wrap, { bottom: (landscape ? insets.bottom : tabBarHeight) + 10 }]}>
+    <View pointerEvents="box-none" style={[st.wrap, { bottom: (fullNeck ? insets.bottom : tabBarHeight) + 10 }]}>
       <View style={st.toast}>
         <Text style={st.text} numberOfLines={1}>{toast.text}</Text>
-        {toast.view && !landscape && !onCharts ? <Action title="View" onPress={() => { tap(); hideToast(); openProgression(); }} /> : null}
+        {toast.view && !fullNeck && !onCharts ? <Action title="View" onPress={() => { tap(); hideToast(); openProgression(); }} /> : null}
         {toast.undo ? <Action title="Undo" onPress={() => { tap(); toast.undo?.(); hideToast(); }} /> : null}
       </View>
     </View>

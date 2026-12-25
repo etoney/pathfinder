@@ -48,7 +48,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "web:export": "expo export --platform web"
+    "web:export": "expo export --platform web",
+    "wordpress": "node tool/wordpress/build.mjs"
   },
   "private": true,
   "jest": {
