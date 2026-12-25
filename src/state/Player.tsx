@@ -23,7 +23,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   /** Count in before the next loop: set by pressing Play, so edits while playing don't count in again. */
   const lead = useRef(false);
 
-  useEffect(() => { loadRecordings(); }, []);
+  useEffect(() => { loadRecordings(bass ? 'bass' : 'guitar'); }, [bass]);
 
   const chords = useMemo(
     () => progression.map((p) => ({ midis: p.pos.filter((x) => x[0] < tun.length).map(([s, f]) => tun[s] + f), bars: p.bars ?? 1 })),

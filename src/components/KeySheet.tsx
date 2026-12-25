@@ -4,17 +4,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
 import { ROOT_PICK, SCALE_GROUPS, SCALES } from '../theory';
 import { Label, Pill, SmallButton } from '../ui/kit';
+import { usePageWidth } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /** Bottom sheet to pick the root note and scale/mode; shared by every page. */
 /** onDone: what the Done button does (defaults to closing). Home uses it to open Scales. */
 export function KeySheet({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone?: () => void }) {
   const { root, scale, set, tap } = useApp();
+  const pageWidth = usePageWidth('column');
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent supportedOrientations={['portrait', 'landscape']} animationType="slide" onRequestClose={onClose}>
       <Pressable style={st.scrim} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[st.sheet, pageWidth, { paddingBottom: insets.bottom + 16 }]}>
         <View style={st.head}>
           <Text style={st.title}>Key & scale</Text>
           <SmallButton title="Done" accent onPress={onDone ?? onClose} />

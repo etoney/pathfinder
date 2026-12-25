@@ -36,17 +36,27 @@ export function setRecording(name: 'guitar' | 'bass', wav: Uint8Array) {
 
 async function read(module: number): Promise<Uint8Array> {
   const asset = Asset.fromModule(module);
-  if (Platform.OS === 'web') return new Uint8Array(await (await fetch(asset.uri)).arrayBuffer());
+  if (Platform.OS === 'web') {
+    const res = await fetch(asset.uri);
+    if (!res.ok) throw new Error(`Sound file: HTTP ${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
   await asset.downloadAsync();
   return new File(asset.localUri ?? asset.uri).bytes();
 }
 
-/** Loads both instruments. Failing is safe: the synthesized pluck keeps playing, and Settings shows the error. */
-export async function loadRecordings(): Promise<void> {
-  await Promise.all([
-    read(require('../../assets/sounds/guitar.wav')).then((b) => setRecording('guitar', b)),
-    read(require('../../assets/sounds/bass.wav')).then((b) => setRecording('bass', b)),
-  ]).catch((e) => saveError(e, false));
+const requested = new Set<'guitar' | 'bass'>();
+
+/** Loads both instruments, or in a browser, where they are downloaded, only the one in use. Failing is safe: the synthesized pluck keeps playing, and Settings shows the error. */
+export async function loadRecordings(inUse: 'guitar' | 'bass'): Promise<void> {
+  const files = { guitar: require('../../assets/sounds/guitar.wav'), bass: require('../../assets/sounds/bass.wav') };
+  const names = (Platform.OS === 'web' ? [inUse] : ['guitar', 'bass'] as const).filter((n) => !requested.has(n));
+  names.forEach((n) => requested.add(n));
+  await Promise.all(names.map(async (n) => setRecording(n, await read(files[n])))).catch((e) => {
+    /* Let the next change of instrument try again. */
+    names.forEach((n) => requested.delete(n));
+    saveError(e, false);
+  });
 }
 
 /** The recorded note at this pitch, or null when the recordings are not loaded or don't reach that far. */

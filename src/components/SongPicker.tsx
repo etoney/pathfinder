@@ -5,6 +5,7 @@ import { useApp } from '../state/AppState';
 import { songTitle, type Song } from '../state/songs';
 import { SCALES, noteName, usesFlats } from '../theory';
 import { Hint, SmallButton } from '../ui/kit';
+import { usePageWidth } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /** "Saved (3)" and "New" buttons, and the sheet that lists every saved progression. */
@@ -12,6 +13,7 @@ export function SongPicker() {
   const app = useApp();
   const { songs, songId, tap } = app;
   const [open, setOpen] = useState(false);
+  const pageWidth = usePageWidth('column');
   const insets = useSafeAreaInsets();
   /** Id of the progression whose Delete was pressed, until that is confirmed. */
   const [asking, setAsking] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function SongPicker() {
       </View>
       <Modal visible={open} transparent supportedOrientations={['portrait', 'landscape']} animationType="slide" onRequestClose={close}>
         <Pressable style={st.scrim} onPress={close} accessibilityLabel="Close" />
-        <View style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={[st.sheet, pageWidth, { paddingBottom: insets.bottom + 16 }]}>
           <View style={st.head}>
             <Text style={st.title}>Charts</Text>
             <SmallButton title="Done" accent onPress={close} />

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Circle, Defs, G, Image as SvgImage, Line, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FRETS, mod12, noteName, scaleIntervalLabel } from '../theory';
+import { useContentWidth, useRoomy } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /**
@@ -24,9 +25,19 @@ const TOP = 10;
 const END = 12;
 const NUMBERS = 24;
 
+/** The most a row of strings is spread. */
+const MAX_ROW = 42;
+
 /** Fret width and string spacing that fit the whole neck into a space. */
 export function neckFit(width: number, height: number, strings: number, frets = FRETS) {
-  return { fretW: (width - OPEN_W - END) / frets, rowH: Math.min(42, (height - TOP - NUMBERS) / strings) };
+  return { fretW: (width - OPEN_W - END) / frets, rowH: Math.min(MAX_ROW, (height - TOP - NUMBERS) / strings) };
+}
+
+/** For a neck on a page: the whole neck on a big window, the normal scrolling neck (undefined sizes) on a phone. */
+export function usePageNeck(strings: number): Partial<ReturnType<typeof neckFit>> {
+  const width = useContentWidth();
+  /* 2: the frame around the neck */
+  return useRoomy() ? neckFit(width - 2, Infinity, strings) : {};
 }
 
 const INLAYS = [3, 5, 7, 9, 15, 17];

@@ -8,6 +8,7 @@ import { KeySheet } from '../components/KeySheet';
 import { useApp } from '../state/AppState';
 import { INSTRUMENTS, SCALES, noteName } from '../theory';
 import { GradientTitle, Label } from '../ui/kit';
+import { usePageWidth, useRoomy } from '../ui/layout';
 import { colors, fonts, glow } from '../ui/theme';
 
 const TILES: { route: '/scales' | '/chords' | '/tap' | '/charts' | '/more'; title: string; sub: string; icon: string }[] = [
@@ -34,10 +35,12 @@ export default function Home() {
   const [keyOpen, setKeyOpen] = useState(false);
   const instrument = INSTRUMENTS[inst];
   const tuningName = (instrument.tunings[tuning] ?? instrument.tunings[0]).name;
-  const titleW = Math.min(width - 32, 420);
+  const pageWidth = usePageWidth();
+  const roomy = useRoomy();
+  const titleW = Math.max(0, Math.min(width - 32, 420));
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 24 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingTop: insets.top, paddingBottom: 24 }, pageWidth]}>
       <View style={st.hero}>
         <Image source={require('../../assets/images/tower2.png')} style={st.tower} resizeMode="contain" accessibilityIgnoresInvertColors />
         <GearButton style={st.gear} />
@@ -71,8 +74,9 @@ export default function Home() {
           <Text style={st.change}>CHANGE ›</Text>
         </Pressable>
 
+        <View style={roomy ? st.tileGrid : st.tileList}>
         {TILES.map((t) => (
-          <Pressable key={t.title} accessibilityRole="button" onPress={() => router.navigate(t.route)} style={({ pressed }) => [st.tile, pressed && { opacity: 0.85 }]}>
+          <Pressable key={t.title} accessibilityRole="button" onPress={() => router.navigate(t.route)} style={({ pressed }) => [st.tile, roomy && st.gridTile, pressed && { opacity: 0.85 }]}>
             <HexIcon d={t.icon} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={st.tileTitle}>{t.title}</Text>
@@ -81,6 +85,7 @@ export default function Home() {
             <Text style={st.chev}>›</Text>
           </Pressable>
         ))}
+        </View>
       </View>
       <KeySheet visible={keyOpen} onClose={() => setKeyOpen(false)} onDone={() => { setKeyOpen(false); router.navigate('/scales'); }} />
     </ScrollView>
@@ -106,6 +111,9 @@ const st = StyleSheet.create({
   keyName: { fontFamily: fonts.bodyMedium, fontSize: 20, color: colors.text },
   keySub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   change: { fontFamily: fonts.label, fontSize: 13, letterSpacing: 2, color: colors.neonSoft },
+  tileList: { gap: 10 },
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  gridTile: { flexGrow: 1, flexBasis: '45%' },
   tile: {
     flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1,
     borderColor: colors.border, backgroundColor: colors.panel, ...glow(colors.neonDeep, 12, 0.25),

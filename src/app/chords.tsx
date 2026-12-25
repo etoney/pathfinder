@@ -9,6 +9,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
 import { builtChord, defaultVoicing, keyTheory, type Chord, type Voicing } from '../theory';
 import { Label, Panel } from '../ui/kit';
+import { cardWidth, useContentWidth, usePageWidth, useRoomy } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /**
@@ -18,6 +19,10 @@ import { colors, fonts } from '../ui/theme';
 export default function Chords() {
   const app = useApp();
   const { theory, tun, lefty, bass, root, scale, shownChord, showChord, tap } = app;
+  const pageWidth = usePageWidth();
+  const roomy = useRoomy();
+  /* On a big window all seven fit, inside the panel's border and padding. */
+  const keyCardW = cardWidth(useContentWidth() - 26, 7);
   const built = typeof shownChord === 'number' ? null : shownChord;
   const chord: Chord = useMemo(() => {
     if (typeof shownChord === 'number') return theory.chords[shownChord];
@@ -58,6 +63,7 @@ export default function Chords() {
               onPress={() => { tap(); showChord(i); }}
               onAdd={dv ? () => add(c, dv.pos) : undefined}
               onPlay={() => play(dv?.pos, c)}
+              width={roomy ? keyCardW : undefined}
             />
           );
         })}
@@ -81,7 +87,7 @@ export default function Chords() {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Chords" />
-      <ScrollView contentContainerStyle={st.page}>
+      <ScrollView contentContainerStyle={[st.page, pageWidth]}>
         {keyChords}
         <ChordExplorer chord={chord} flats={chord.flats ?? theory.flats} onAdd={add} between={modifiers} />
       </ScrollView>

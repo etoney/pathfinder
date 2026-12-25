@@ -3,11 +3,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { playChord } from '../audio/sound';
 import { FullNeck, FullNeckButton } from '../components/FullNeck';
 import { PlayIcon } from '../components/PlayIcon';
-import { Fretboard, type NeckDot } from '../components/Fretboard';
+import { Fretboard, usePageNeck, type NeckDot } from '../components/Fretboard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
 import { mod12, nameChord, noteName, type FretPos } from '../theory';
 import { Hint, Panel, SmallButton } from '../ui/kit';
+import { usePageWidth } from '../ui/layout';
 import { useLandscape } from '../ui/orientation';
 import { colors, fonts } from '../ui/theme';
 
@@ -16,6 +17,8 @@ export default function Tap() {
   const app = useApp();
   const { theory, tun, lefty, bass, tap } = app;
   const landscape = useLandscape();
+  const pageWidth = usePageWidth();
+  const neck = usePageNeck(tun.length);
   /** Neck finder: one fret per string, -1 = not played. Adding a chord does NOT clear it. */
   const [picked, setPicked] = useState<number[]>(() => tun.map(() => -1));
   const pick = picked.length === tun.length ? picked : tun.map(() => -1);
@@ -65,7 +68,7 @@ export default function Tap() {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Tap" />
-      <ScrollView contentContainerStyle={st.page}>
+      <ScrollView contentContainerStyle={[st.page, pageWidth]}>
         <Panel style={{ gap: 8 }}>
           <View style={st.foundRow}>
             <View style={{ flex: 1 }}>
@@ -85,6 +88,7 @@ export default function Tap() {
             tun={tun}
             dots={dots}
             lefty={lefty}
+            {...neck}
             onCellPress={pickCell}
           />
         </View>

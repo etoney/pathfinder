@@ -10,9 +10,11 @@ npm start            # Expo dev server (press i for the iOS simulator, w for the
 npm test             # music theory unit tests
 npm run typecheck
 npm run lint
+npm run wordpress    # web version as a WordPress plugin: dist/pathfinder-app-<version>.zip
 ```
 
 - Build plan and milestones: [docs/PLAN.md](docs/PLAN.md)
+- Web version and its WordPress plugin: [docs/WORDPRESS.md](docs/WORDPRESS.md)
 - Getting builds onto TestFlight: [docs/TESTFLIGHT.md](docs/TESTFLIGHT.md)
 
 The music engine lives in `src/theory` and has no UI code, so it can be tested on its own.

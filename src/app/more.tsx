@@ -1,15 +1,17 @@
 import Constants from 'expo-constants';
 import React, { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useApp } from '../state/AppState';
 import { clearLastError, readLastError, type SavedError } from '../state/crashLog';
 import { INSTRUMENTS, INSTRUMENT_ORDER } from '../theory';
 import { Hint, Label, Panel, Pill, Segmented, SmallButton } from '../ui/kit';
+import { usePageWidth } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 export default function More() {
   const { inst, tuning, lefty, haptics, scaleDisplay, chordDisplay, set, tap } = useApp();
+  const pageWidth = usePageWidth('column');
   const instrument = INSTRUMENTS[inst];
   const version = Constants.expoConfig?.version ?? '0.1.0';
   const [lastError, setLastError] = useState<SavedError | null>(null);
@@ -18,7 +20,7 @@ export default function More() {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Settings" gear={false} />
-      <ScrollView contentContainerStyle={st.page}>
+      <ScrollView contentContainerStyle={[st.page, pageWidth]}>
         <Panel style={{ gap: 8 }}>
           <Label>Instrument</Label>
           <View style={st.wrap}>
@@ -61,13 +63,13 @@ export default function More() {
           </View>
           <Switch value={lefty} onValueChange={(v) => set({ lefty: v })} trackColor={{ true: colors.neon, false: '#1e293b' }} />
         </Panel>
-        <Panel style={st.switchRow}>
+        {Platform.OS === 'web' ? null : <Panel style={st.switchRow}>
           <View style={{ flex: 1 }}>
             <Text style={st.switchTitle}>Haptics</Text>
             <Hint>A short buzz on each tap, where the phone supports it.</Hint>
           </View>
           <Switch value={haptics} onValueChange={(v) => set({ haptics: v })} trackColor={{ true: colors.neon, false: '#1e293b' }} />
-        </Panel>
+        </Panel>}
 
         {lastError ? (
           <Panel style={{ gap: 8, borderColor: 'rgba(248,113,113,0.6)' }}>
@@ -82,7 +84,7 @@ export default function More() {
           <Label>About</Label>
           <Image source={require('../../assets/images/wordmark.png')} style={st.wordmark} resizeMode="contain" accessibilityLabel="Castle Danger Music Company" />
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <Image source={require('../../assets/icon.png')} style={st.appIcon} />
+            <Image source={require('../../assets/images/icon-small.png')} style={st.appIcon} />
             <View style={{ flex: 1 }}>
               <Text style={st.switchTitle}>Pathfinder Scales & Chords</Text>
               <Hint>Version {version} · by Castle Danger Music Company</Hint>

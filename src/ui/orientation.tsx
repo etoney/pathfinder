@@ -1,11 +1,13 @@
 /** The app is upright, except that pages with a neck (Scales, Tap) may turn sideways to show all of it. */
-import { usePathname } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { OrientationLock, lockAsync } from 'expo-screen-orientation';
 import { useEffect } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
+import { useRoomy } from './layout';
 
+const web = Platform.OS === 'web';
 const NECK_PAGES = ['/scales', '/tap'];
-const lock = (to: OrientationLock) => { lockAsync(to).catch(() => { /* browsers can't lock */ }); };
+const lock = (to: OrientationLock) => { if (!web) lockAsync(to).catch(() => {}); };
 
 /** Render once, inside the router. */
 export function OrientationGate() {
@@ -15,12 +17,21 @@ export function OrientationGate() {
   return null;
 }
 
+/** A phone held sideways. In a browser a wide window alone doesn't count: a computer has room for the whole page. */
 export function useLandscape() {
   const { width, height } = useWindowDimensions();
-  return width > height;
+  const roomy = useRoomy();
+  return width > height && (!web || (!roomy && height < 480));
 }
 
-/** For the Full neck button: works even when the phone's own rotation lock is on. */
+/** The full neck is on show and takes the whole screen. */
+export function useFullNeck() {
+  const path = usePathname();
+  return useLandscape() && NECK_PAGES.includes(path);
+}
+
+/** For the Full neck button: works even when the phone's own rotation lock is on. Browsers can't turn the phone. */
+export const canTurn = !web;
 export const turnSideways = () => lock(OrientationLock.LANDSCAPE);
 /** Stays upright until another page opens, so closing the full neck isn't undone by how the phone is held. */
-export const turnUpright = () => lock(OrientationLock.PORTRAIT_UP);
+export const turnUpright = () => (web ? router.navigate('/') : lock(OrientationLock.PORTRAIT_UP));

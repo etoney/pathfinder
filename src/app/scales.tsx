@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { ChordCard } from '../components/ChordCard';
-import { Fretboard, scaleDots } from '../components/Fretboard';
+import { Fretboard, scaleDots, usePageNeck } from '../components/Fretboard';
 import { FullNeck, FullNeckButton } from '../components/FullNeck';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ShapePicker } from '../components/ShapePicker';
@@ -10,6 +10,7 @@ import { useApp } from '../state/AppState';
 import { playChord, playRun } from '../audio/sound';
 import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, positionNotes, scalePositions, type ScalePosition } from '../theory';
 import { Hint, Label, SmallButton } from '../ui/kit';
+import { cardWidth, useContentWidth, usePageWidth, useRoomy } from '../ui/layout';
 import { useLandscape } from '../ui/orientation';
 import { colors } from '../ui/theme';
 
@@ -18,8 +19,10 @@ export default function Scales() {
   const { root, scale, tun, inst, tuning, lefty, bass, scaleDisplay, tap } = app;
   const [posId, setPosId] = useState<string | null>(null);
   const landscape = useLandscape();
-  /* Three chord cards per row, sized to the screen so nothing scrolls. */
-  const cardW = Math.floor((Math.min(useWindowDimensions().width, 600) - 32 - 16) / 3);
+  const pageWidth = usePageWidth();
+  const neck = usePageNeck(tun.length);
+  /* Three chord cards per row (all seven on a big window), sized to the screen so nothing scrolls. */
+  const cardW = cardWidth(useContentWidth(), useRoomy() ? 7 : 3);
   const sc = SCALES[scale];
   /* Chords at the bottom are ALWAYS triads in their easiest shape, whatever the Chords page shows. */
   const tri = useMemo(() => keyTheory(root, scale, 0), [root, scale]);
@@ -59,11 +62,11 @@ export default function Scales() {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Scales" />
-      <ScrollView contentContainerStyle={st.page}>
+      <ScrollView contentContainerStyle={[st.page, pageWidth]}>
         <ShapePicker positions={positions} selected={pos} onSelect={setPosId} />
 
         <View style={st.neck}>
-          <Fretboard tun={tun} dots={dots} lefty={lefty} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} />
+          <Fretboard tun={tun} dots={dots} lefty={lefty} {...neck} focusFret={pos ? Math.round((pos.lo + pos.hi) / 2) : 0} />
         </View>
         <View style={st.row}>
           <FullNeckButton style={{ flex: 1 }} />
