@@ -41,7 +41,7 @@ export function FullNeck({ title, children, tun, dots, lefty, onCellPress }: {
 
 export function FullNeckButton({ style }: { style?: object }) {
   const roomy = useRoomy();
-  /* An iPad or a computer window already shows the whole neck, and turning wouldn't help a narrow iPad window. */
+  /* Big windows size the neck themselves, and an iPad has no full-neck view. */
   if (roomy || isPad) return null;
   if (!canTurn) return <Hint style={[{ alignSelf: 'center' }, style]}>Turn your phone sideways for the full neck.</Hint>;
   return <SmallButton title="⤢  Full neck" onPress={turnSideways} style={style} />;

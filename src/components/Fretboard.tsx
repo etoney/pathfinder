@@ -30,18 +30,30 @@ const MAX_ROW = 42;
 const TALL_ROW = 52;
 
 /** Fret width and string spacing that fit the whole neck into a space. */
-export function neckFit(width: number, height: number, strings: number, frets = FRETS, maxRow = MAX_ROW) {
-  return { fretW: (width - OPEN_W - END) / frets, rowH: Math.min(maxRow, (height - TOP - NUMBERS) / strings) };
+export function neckFit(width: number, height: number, strings: number, frets = FRETS) {
+  return { fretW: (width - OPEN_W - END) / frets, rowH: Math.min(MAX_ROW, (height - TOP - NUMBERS) / strings) };
 }
 
-/** For a neck on a page: the whole neck on a big window, the normal scrolling neck (undefined sizes) on a phone. */
-export function usePageNeck(strings: number): Partial<ReturnType<typeof neckFit>> & { dotScale?: number } {
+/** Narrower frets than this look squished, so the neck scrolls instead. */
+const MIN_FRET = 56;
+/** What a scrolling neck shows at once: 12 frets, and enough of the next to see that it goes on. */
+const FRETS_IN_VIEW = 12.4;
+
+/** Neck sizes for a big window: the whole neck where it fits with frets wider than the strings are apart, as on a real neck. */
+export function roomyNeck(width: number, tall: boolean) {
+  const whole = (width - OPEN_W - END) / FRETS;
+  const fretW = whole >= MIN_FRET ? whole : (width - OPEN_W) / FRETS_IN_VIEW;
+  const rowH = Math.min(tall ? TALL_ROW : MAX_ROW, fretW * 0.68);
+  /* Dots grow with the neck, but never touch the next one. */
+  return { fretW, rowH, dotScale: Math.max(1, Math.min(1.35, rowH / 38)) };
+}
+
+/** For a neck on a page: sized to a big window, the normal scrolling neck (undefined sizes) on a phone. */
+export function usePageNeck(): Partial<ReturnType<typeof roomyNeck>> {
   const width = useContentWidth();
   const tall = useTall();
   /* 2: the frame around the neck */
-  const fit = neckFit(width - 2, Infinity, strings, FRETS, tall ? TALL_ROW : MAX_ROW);
-  /* Dots grow with the frets, but never touch the next one. */
-  return useRoomy() ? { ...fit, dotScale: Math.max(1, Math.min(1.35, fit.fretW / 42, fit.rowH / 38)) } : {};
+  return useRoomy() ? roomyNeck(width - 2, tall) : {};
 }
 
 const INLAYS = [3, 5, 7, 9, 15, 17];

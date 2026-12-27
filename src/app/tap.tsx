@@ -18,7 +18,7 @@ export default function Tap() {
   const { theory, tun, lefty, bass, tap } = app;
   const landscape = useLandscape();
   const pageWidth = usePageWidth();
-  const neck = usePageNeck(tun.length);
+  const neck = usePageNeck();
   /** Neck finder: one fret per string, -1 = not played. Adding a chord does NOT clear it. */
   const [picked, setPicked] = useState<number[]>(() => tun.map(() => -1));
   const pick = picked.length === tun.length ? picked : tun.map(() => -1);
