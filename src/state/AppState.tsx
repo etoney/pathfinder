@@ -7,6 +7,7 @@ import {
   copySong, deleteSong, editSong, keepKey, moveItem, newId, newLibrary, openSong, readLibrary, restoreSong, savedSongs, songTitle, startSong, takeKey,
   type Library, type ProgressionChord, type Song, type SongInfo,
 } from './songs';
+import { putShape, type CustomShape } from './shapes';
 
 export type ScaleDisplay = 'notes' | 'intervals' | 'degrees';
 export type ChordDisplay = 'fingers' | 'intervals' | 'notes';
@@ -76,7 +77,13 @@ interface AppStateValue extends Settings, SongInfo {
   /** The chord on show on Chords: an index into the key chords, or a chord made in the builder. */
   shownChord: number | BuiltChord;
   showChord: (c: number | BuiltChord) => void;
+  /** The player's own scale shapes, for every scale and instrument. */
+  shapes: CustomShape[];
+  /** Adds a shape, or replaces the one with its id. */
+  saveShape: (shape: CustomShape) => void;
+  deleteShape: (id: string) => void;
   toast: Toast | null;
+  say: (toast: Omit<Toast, 'id'>) => void;
   hideToast: () => void;
   tap: () => void;
 }
@@ -87,6 +94,7 @@ const KEY = 'pathfinder.state.v1';
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [library, setLibrary] = useState<Library>(newLibrary);
+  const [shapes, setShapes] = useState<CustomShape[]>([]);
   const [toast, setToast] = useState<Toast | null>(null);
   const [shownChord, showChord] = useState<number | BuiltChord>(0);
   const [selectedChord, selectChord] = useState<string | null>(null);
@@ -96,13 +104,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
-        const saved = JSON.parse(raw) as Parameters<typeof readLibrary>[0] & { settings?: Partial<Settings> };
+        const saved = JSON.parse(raw) as Parameters<typeof readLibrary>[0] & { settings?: Partial<Settings>; shapes?: CustomShape[] };
         const settingKeys = Object.keys(DEFAULTS) as (keyof Settings)[];
         const kept = Object.fromEntries(settingKeys.filter((k) => saved.settings?.[k] !== undefined).map((k) => [k, saved.settings![k]]));
         const from = { ...DEFAULTS, ...kept };
         const { library: lib, key } = takeKey(readLibrary(saved), { root: from.root, scale: from.scale });
         setSettings({ ...from, ...key });
         setLibrary(lib);
+        if (saved.shapes) setShapes(saved.shapes);
       })
       .catch(() => {})
       .finally(() => { loaded.current = true; });
@@ -110,8 +119,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loaded.current) return;
-    AsyncStorage.setItem(KEY, JSON.stringify({ settings, library })).catch(() => {});
-  }, [settings, library]);
+    AsyncStorage.setItem(KEY, JSON.stringify({ settings, library, shapes })).catch(() => {});
+  }, [settings, library, shapes]);
 
   const set = useCallback((patch: Partial<Settings>) => setSettings((s) => {
     const next = { ...s, ...patch };
@@ -123,6 +132,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     if (settings.haptics && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
   }, [settings.haptics]);
 
+  const say = useCallback((t: Omit<Toast, 'id'>) => setToast({ ...t, id: newId() }), []);
   const hideToast = useCallback(() => setToast(null), []);
 
   /** Opens another song, and with it the key it was in. Reads the latest state, as Undo can come later. */
@@ -143,7 +153,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const info = { progression, title, bpm, timeSig };
     const edit = (change: (p: ProgressionChord[]) => ProgressionChord[]) =>
       setLibrary((l) => editSong(l, songId, (x) => ({ ...x, progression: change(x.progression) })));
-    const say = (t: Omit<Toast, 'id'>) => setToast({ ...t, id: newId() });
     const tun = (inst.tunings[settings.tuning] ?? inst.tunings[0]).midi;
     return {
       ...settings,
@@ -198,11 +207,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       showChord,
       selectedChord,
       selectChord,
+      shapes,
+      saveShape: (shape) => { setToast(null); setShapes((all) => putShape(all, shape)); },
+      deleteShape: (id) => {
+        const at = shapes.findIndex((x) => x.id === id);
+        if (at < 0) return;
+        setShapes((all) => all.filter((x) => x.id !== id));
+        say({ text: `${shapes[at].name} deleted`, undo: () => setShapes((all) => [...all.slice(0, at), shapes[at], ...all.slice(at)]) });
+      },
       toast,
+      say,
       hideToast,
       tap,
     };
-  }, [settings, set, switchSong, theory, library, shownChord, selectedChord, toast, hideToast, tap]);
+  }, [settings, set, switchSong, theory, library, shownChord, selectedChord, shapes, toast, say, hideToast, tap]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

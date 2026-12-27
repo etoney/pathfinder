@@ -8,7 +8,7 @@ import { colors, fonts } from '../ui/theme';
 
 /**
  * root: chrome dot. note: neon-blue orb. faint: a scale note outside the chosen shape (dim, still labelled).
- * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder (amber).
+ * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder or for a custom shape (amber).
  */
 export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'picked';
 export interface NeckDot {
@@ -78,6 +78,8 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   const boardX = lefty ? END : OPEN_W;
   const boardW = frets * FRET_W;
   const crest = Math.min(44, boardH - 8);
+
+  const picked = new Set(dots.filter((d) => d.kind === 'picked').map((d) => `${d.string}:${d.fret}`));
 
   const scroller = useRef<ScrollViewInstance>(null);
   const [viewW, setViewW] = useState(0);
@@ -169,6 +171,7 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
                 <Pressable
                   key={`c${s}:${f}`}
                   accessibilityRole="button"
+                  accessibilityState={{ selected: picked.has(`${s}:${f}`) }}
                   accessibilityLabel={`String ${n - s}, ${f === 0 ? 'open' : 'fret ' + f}`}
                   onPress={() => onCellPress(s, f)}
                   style={{ position: 'absolute', left: fretX(f) - w / 2, top: rowY(s) - ROW_H / 2, width: w, height: ROW_H }}
