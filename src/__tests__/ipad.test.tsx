@@ -3,6 +3,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import path from 'path';
 import { Dimensions, StyleSheet } from 'react-native';
+import { roomyNeck } from '../components/Fretboard';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null], isLoaded: () => true, loadAsync: jest.fn() }));
@@ -56,3 +57,10 @@ it('keeps the pages, tabs and rotation on an iPad, whatever the window', async (
   expect(screen.getByText('Left-handed mode')).toBeTruthy();
   expect(screen.queryByText('Haptics')).toBeNull();
 }, 120000);
+
+/* Page widths of an iPad mini, 11-inch and 13-inch, upright and sideways. Build 28 squeezed upright frets narrower than the string rows. */
+it.each([[710, true], [786, true], [990, true], [1099, false], [1086, false], [1086, true]])('keeps frets wider than the string spacing at %i points', (width, tall) => {
+  const { fretW, rowH } = roomyNeck(width, tall);
+  expect(fretW / rowH).toBeGreaterThan(1.4);
+  expect(rowH).toBeGreaterThanOrEqual(35);
+});
