@@ -1,5 +1,6 @@
 /** Room for more than a phone: an iPad, or the web version in a computer or tablet window. A phone never has it. */
 import { Platform, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const PAGE_PAD = 16;
 const GAP = 8;
@@ -9,6 +10,15 @@ const COLUMN = 720;
 
 /** The app on an iPad. Its window can be any size: iPads show apps side by side and let people resize them. */
 export const isPad = Platform.OS === 'ios' && Platform.isPad;
+
+/** Height of the iPad's status bar, with the clock and, in a window, the window buttons. */
+const PAD_STATUS_BAR = 32;
+
+/** Room to leave at the top of a page. iPads can report none although the status bar is there (build 28 did). */
+export function useTopInset() {
+  const { top } = useSafeAreaInsets();
+  return isPad ? Math.max(top, PAD_STATUS_BAR) : top;
+}
 
 /** Narrowest window that gets the big layouts. An iPad mini held upright is 744 wide. */
 const ROOMY_WIDTH = 700;

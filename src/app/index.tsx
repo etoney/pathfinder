@@ -1,14 +1,13 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { GearButton } from '../components/GearButton';
 import { KeySheet } from '../components/KeySheet';
 import { useApp } from '../state/AppState';
 import { INSTRUMENTS, SCALES, noteName } from '../theory';
 import { GradientTitle, Label } from '../ui/kit';
-import { usePageWidth, useRoomy, useTall } from '../ui/layout';
+import { useContentWidth, usePageWidth, useRoomy, useTopInset } from '../ui/layout';
 import { colors, fonts, glow } from '../ui/theme';
 
 const TILES: { route: '/scales' | '/chords' | '/tap' | '/charts' | '/more'; title: string; sub: string; icon: string }[] = [
@@ -29,71 +28,107 @@ function HexIcon({ d, size = 52 }: { d: string; size?: number }) {
 }
 
 export default function Home() {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const top = useTopInset();
+  const { width, height } = useWindowDimensions();
   const { root, scale, inst, tuning, theory } = useApp();
   const [keyOpen, setKeyOpen] = useState(false);
   const instrument = INSTRUMENTS[inst];
   const tuningName = (instrument.tunings[tuning] ?? instrument.tunings[0]).name;
   const pageWidth = usePageWidth();
   const roomy = useRoomy();
-  const tall = useTall();
-  const titleW = Math.max(0, Math.min(width - 32, tall ? 600 : 420));
+  /* Big windows: everything larger, and the tiles share out the height. Sideways, the tiles stand beside the title. */
+  const big = roomy && height >= 700;
+  const sideways = roomy && width > height;
+  /* Upright, only the 13-inch iPad has room for the largest tiles without scrolling. */
+  const snug = big && !sideways && height < 1250;
+  const contentW = useContentWidth();
+  const heroW = sideways ? Math.floor((contentW - COLUMN_GAP) / 2) : contentW;
+  const titleW = Math.max(0, Math.min(roomy ? heroW : width - 32, big ? 600 : 420));
 
+  /* key: switching layouts builds the page afresh instead of restyling it in place. */
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingTop: insets.top, paddingBottom: 24 }, pageWidth]}>
-      <View style={[st.hero, tall && st.tallHero]}>
-        <Image source={require('../../assets/images/tower2.png')} style={[st.tower, tall && st.tallTower]} resizeMode="contain" accessibilityIgnoresInvertColors />
+    <ScrollView key={sideways ? 'sideways' : roomy ? 'upright' : 'phone'} style={{ flex: 1 }} contentContainerStyle={[{ paddingTop: top, paddingBottom: roomy ? 14 : 24 }, roomy && st.fill, sideways && st.sideways, pageWidth]}>
+      <View style={sideways ? st.half : null}>
+      <View style={[st.hero, big && !snug && st.bigHero, sideways && st.sidewaysHero]}>
+        <Image source={require('../../assets/images/tower2.png')} style={[st.tower, big && st.bigTower]} resizeMode="contain" accessibilityIgnoresInvertColors />
         <GearButton style={st.gear} />
         <View style={st.byline}>
-          <Image source={require('../../assets/images/crest.png')} style={[st.crest, tall && st.tallCrest]} resizeMode="contain" accessibilityLabel="Castle Danger crest" />
+          <Image source={require('../../assets/images/crest.png')} style={[st.crest, big && st.bigCrest, snug && st.snugCrest]} resizeMode="contain" accessibilityLabel="Castle Danger crest" />
           <View style={{ gap: 4 }}>
-            <Text style={st.by1}>By Castle Danger</Text>
-            <Text style={st.by2}>Music Company</Text>
+            <Text style={[st.by1, big && st.bigBy]}>By Castle Danger</Text>
+            <Text style={[st.by2, big && st.bigBy]}>Music Company</Text>
           </View>
         </View>
         {/* zIndex: browsers otherwise paint the castle over the end of the title */}
         <View style={{ zIndex: 1 }}>
-          <GradientTitle text="PATHFINDER" size={Math.min(tall ? 80 : 52, titleW / 6.9)} width={titleW} palette="chrome" />
-          <GradientTitle text="SCALES & CHORDS" size={Math.min(tall ? 44 : 29, titleW / 11.5)} width={titleW} palette="neon" />
+          <GradientTitle text="PATHFINDER" size={Math.min(big ? 80 : 52, titleW / 6.9)} width={titleW} palette="chrome" />
+          <GradientTitle text="SCALES & CHORDS" size={Math.min(big ? 44 : 29, titleW / 11.5)} width={titleW} palette="neon" />
         </View>
         <View style={st.divider}>
           <View style={st.line} />
           <Text style={st.gb}>Guitar & Bass</Text>
           <View style={st.line} />
         </View>
-        <Text style={st.tag}>Scales, chords and charts.{'\n'}Learn the whole neck.</Text>
+        <Text style={[st.tag, big && st.bigTag]}>Scales, chords and charts.{'\n'}Learn the whole neck.</Text>
       </View>
 
-      <View style={{ paddingHorizontal: 16, gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change key and scale" onPress={() => setKeyOpen(true)} style={st.keyCard}>
+      <View style={[st.keyWrap, sideways && st.noSides]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change key and scale" onPress={() => setKeyOpen(true)} style={[st.keyCard, big && !snug && st.bigKeyCard]}>
           <View style={{ flex: 1, gap: 4 }}>
             <Label>Current key</Label>
-            <Text style={st.keyName}>{noteName(root, theory.flats)} {SCALES[scale].name}</Text>
-            <Text style={st.keySub}>{instrument.name} · {tuningName}</Text>
+            <Text style={[st.keyName, big && st.bigKeyName]}>{noteName(root, theory.flats)} {SCALES[scale].name}</Text>
+            <Text style={[st.keySub, big && st.bigSub]}>{instrument.name} · {tuningName}</Text>
           </View>
           <Text style={st.change}>CHANGE ›</Text>
         </Pressable>
+      </View>
+      </View>
 
-        <View style={roomy ? st.tileGrid : st.tileList}>
+      <View style={[st.tiles, roomy && st.fillTiles, sideways && st.sidewaysTiles]}>
         {TILES.map((t) => (
-          <Pressable key={t.title} accessibilityRole="button" onPress={() => router.navigate(t.route)} style={({ pressed }) => [st.tile, roomy && st.gridTile, tall && st.tallTile, pressed && { opacity: 0.85 }]}>
-            <HexIcon d={t.icon} size={tall ? 72 : 52} />
+          <Pressable key={t.title} accessibilityRole="button" onPress={() => router.navigate(t.route)} style={({ pressed }) => [st.tile, roomy && st.fillTile, big && st.bigTile, snug && st.snugTile, pressed && { opacity: 0.85 }]}>
+            <HexIcon d={t.icon} size={big && !snug ? 68 : 52} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.tileTitle}>{t.title}</Text>
-              <Text style={st.tileSub}>{t.sub || `${instrument.name} · ${tuningName}`}</Text>
+              <Text style={[st.tileTitle, big && (snug ? st.snugTileTitle : st.bigTileTitle)]}>{t.title}</Text>
+              <Text style={[st.tileSub, big && st.bigSub]}>{t.sub || `${instrument.name} · ${tuningName}`}</Text>
             </View>
             <Text style={st.chev}>›</Text>
           </Pressable>
         ))}
-        </View>
       </View>
       <KeySheet visible={keyOpen} onClose={() => setKeyOpen(false)} onDone={() => { setKeyOpen(false); router.navigate('/scales'); }} />
     </ScrollView>
   );
 }
 
+/** Between the title and the tiles when they stand side by side. */
+const COLUMN_GAP = 28;
+
 const st = StyleSheet.create({
+  keyWrap: { paddingHorizontal: 16 },
+  tiles: { paddingHorizontal: 16, paddingTop: 10, gap: 10 },
+  /* Big windows. */
+  fill: { flexGrow: 1 },
+  fillTiles: { flexGrow: 1 },
+  fillTile: { flexGrow: 1, maxHeight: 190 },
+  sideways: { flexDirection: 'row', gap: COLUMN_GAP, paddingHorizontal: 16 },
+  half: { flex: 1, justifyContent: 'space-between' },
+  sidewaysHero: { paddingHorizontal: 0 },
+  noSides: { paddingHorizontal: 0 },
+  sidewaysTiles: { flex: 1, paddingHorizontal: 0, paddingTop: 20 },
+  bigHero: { paddingBottom: 28 },
+  bigTower: { width: 326, height: 360 },
+  bigCrest: { width: 140, height: 140 },
+  bigBy: { fontSize: 17 },
+  bigTag: { fontSize: 15, lineHeight: 26 },
+  bigKeyCard: { padding: 22 },
+  bigKeyName: { fontSize: 26 },
+  bigSub: { fontSize: 16, lineHeight: 23 },
+  bigTile: { paddingHorizontal: 22, gap: 20 },
+  bigTileTitle: { fontSize: 27 },
+  snugCrest: { width: 112, height: 112 },
+  snugTile: { paddingVertical: 8 },
+  snugTileTitle: { fontSize: 23, lineHeight: 30 },
   hero: { paddingHorizontal: 16, paddingBottom: 14, minHeight: 300 },
   tower: { position: 'absolute', right: 0, top: 0, width: 190, height: 210, opacity: 0.9 },
   gear: { position: 'absolute', right: 12, top: 12, zIndex: 2 },
@@ -112,17 +147,10 @@ const st = StyleSheet.create({
   keyName: { fontFamily: fonts.bodyMedium, fontSize: 20, color: colors.text },
   keySub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   change: { fontFamily: fonts.label, fontSize: 13, letterSpacing: 2, color: colors.neonSoft },
-  tileList: { gap: 10 },
-  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  gridTile: { flexGrow: 1, flexBasis: '45%' },
   tile: {
     flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1,
     borderColor: colors.border, backgroundColor: colors.panel, ...glow(colors.neonDeep, 12, 0.25),
   },
-  tallHero: { paddingBottom: 28 },
-  tallTower: { width: 326, height: 360 },
-  tallCrest: { width: 140, height: 140 },
-  tallTile: { paddingVertical: 28, paddingHorizontal: 20 },
   tileTitle: { fontFamily: fonts.labelBold, fontSize: 21, letterSpacing: 1, textTransform: 'uppercase', color: colors.text },
   tileSub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
   chev: { fontSize: 28, color: colors.neonSoft },
