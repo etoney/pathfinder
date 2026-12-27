@@ -24,7 +24,9 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
   const { tun, lefty, bass, chordDisplay, tap } = useApp();
   const roomy = useRoomy();
   const contentW = useContentWidth();
-  const besideW = contentW - MAIN_W - 12;
+  /* The big chord card is narrower on an iPad mini, so the fields beside it keep their room. */
+  const mainW = Math.min(360, Math.max(300, Math.round(contentW * 0.42)));
+  const besideW = contentW - mainW - 12;
   /* Three shapes per row on every phone size. */
   const cardW = roomy ? cardWidth(besideW, Math.floor(besideW / 124)) : cardWidth(contentW, 3);
   const [shapes, setShapes] = useState<'All' | 'CAGED'>('All');
@@ -49,7 +51,7 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
   };
 
   const main = (
-      <View style={[st.main, roomy && { width: MAIN_W }]}>
+      <View style={[st.main, roomy && { width: mainW }]}>
         <View style={st.mainHead}>
           <Text style={st.big}>{chord.name}</Text>
           {chord.num ? <Text style={st.num}>{chord.num}</Text> : null}
@@ -110,9 +112,6 @@ export function ChordExplorer({ chord, flats, onAdd, between }: {
   );
   return roomy ? <View style={st.sideBySide}>{main}<View style={st.beside}>{rest}</View></View> : <>{main}{rest}</>;
 }
-
-/** Width of the big chord card on a big window. */
-const MAIN_W = 360;
 
 const st = StyleSheet.create({
   sideBySide: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },

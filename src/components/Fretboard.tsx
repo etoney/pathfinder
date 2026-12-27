@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Circle, Defs, G, Image as SvgImage, Line, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FRETS, mod12, noteName, scaleIntervalLabel } from '../theory';
-import { useContentWidth, useRoomy } from '../ui/layout';
+import { useContentWidth, useRoomy, useTall } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /**
@@ -25,24 +25,40 @@ const TOP = 10;
 const END = 12;
 const NUMBERS = 24;
 
-/** The most a row of strings is spread. */
+/** The most a row of strings is spread, and the same in a tall window. */
 const MAX_ROW = 42;
+const TALL_ROW = 52;
 
 /** Fret width and string spacing that fit the whole neck into a space. */
 export function neckFit(width: number, height: number, strings: number, frets = FRETS) {
   return { fretW: (width - OPEN_W - END) / frets, rowH: Math.min(MAX_ROW, (height - TOP - NUMBERS) / strings) };
 }
 
-/** For a neck on a page: the whole neck on a big window, the normal scrolling neck (undefined sizes) on a phone. */
-export function usePageNeck(strings: number): Partial<ReturnType<typeof neckFit>> {
+/** Narrower frets than this look squished, so the neck scrolls instead. */
+const MIN_FRET = 56;
+/** What a scrolling neck shows at once: 12 frets, and enough of the next to see that it goes on. */
+const FRETS_IN_VIEW = 12.4;
+
+/** Neck sizes for a big window: the whole neck where it fits with frets wider than the strings are apart, as on a real neck. */
+export function roomyNeck(width: number, tall: boolean) {
+  const whole = (width - OPEN_W - END) / FRETS;
+  const fretW = whole >= MIN_FRET ? whole : (width - OPEN_W) / FRETS_IN_VIEW;
+  const rowH = Math.min(tall ? TALL_ROW : MAX_ROW, fretW * 0.68);
+  /* Dots grow with the neck, but never touch the next one. */
+  return { fretW, rowH, dotScale: Math.max(1, Math.min(1.35, rowH / 38)) };
+}
+
+/** For a neck on a page: sized to a big window, the normal scrolling neck (undefined sizes) on a phone. */
+export function usePageNeck(): Partial<ReturnType<typeof roomyNeck>> {
   const width = useContentWidth();
+  const tall = useTall();
   /* 2: the frame around the neck */
-  return useRoomy() ? neckFit(width - 2, Infinity, strings) : {};
+  return useRoomy() ? roomyNeck(width - 2, tall) : {};
 }
 
 const INLAYS = [3, 5, 7, 9, 15, 17];
 
-export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusFret, fretW: FRET_W = 56, rowH: ROW_H = 36 }: {
+export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusFret, fretW: FRET_W = 56, rowH: ROW_H = 36, dotScale = 1 }: {
   tun: number[];
   dots: NeckDot[];
   lefty?: boolean;
@@ -54,6 +70,8 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   /** Size of one fret and one string row; see neckFit. */
   fretW?: number;
   rowH?: number;
+  /** Size of the dots and their labels, 1 on a phone. */
+  dotScale?: number;
 }) {
   const n = tun.length;
   const width = OPEN_W + frets * FRET_W + END;
@@ -134,7 +152,7 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
             const cx = fretX(d.fret);
             const cy = rowY(d.string);
             const k = d.kind;
-            const r = k === 'ghost' ? 9 : 13;
+            const r = (k === 'ghost' ? 9 : 13) * dotScale;
             const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'faint' ? '#070c1c' : '#060a18';
             const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
             const ringW = d.ring ? 2.5 : k === 'picked' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
@@ -144,7 +162,7 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
               <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
                 {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
                 <Circle cx={cx} cy={cy} r={r} fill={fill} stroke={ring} strokeWidth={ringW} />
-                <SvgText x={cx} y={cy + 4} fontSize={k === 'ghost' ? 9 : 11} fontFamily={fonts.labelBold} fill={text} textAnchor="middle">
+                <SvgText x={cx} y={cy + 4 * dotScale} fontSize={(k === 'ghost' ? 9 : 11) * dotScale} fontFamily={fonts.labelBold} fill={text} textAnchor="middle">
                   {d.label}
                 </SvgText>
               </G>

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useApp } from '../state/AppState';
 import { SCALES, noteName } from '../theory';
+import { useTopInset } from '../ui/layout';
 import { colors, fonts, glow } from '../ui/theme';
 import { GearButton } from './GearButton';
 import { KeySheet } from './KeySheet';
@@ -14,12 +14,12 @@ import { KeySheet } from './KeySheet';
  * the full name of the current key (opens the key picker).
  */
 export function ScreenHeader({ title, gear = true }: { title: string; gear?: boolean }) {
-  const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const { root, scale, theory } = useApp();
   const [open, setOpen] = useState(false);
   const keyName = `${noteName(root, theory.flats)} ${SCALES[scale].name}`;
   return (
-    <View style={[st.bar, { paddingTop: insets.top }]}>
+    <View style={[st.bar, { paddingTop: top }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back"

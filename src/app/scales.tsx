@@ -20,7 +20,7 @@ export default function Scales() {
   const [posId, setPosId] = useState<string | null>(null);
   const landscape = useLandscape();
   const pageWidth = usePageWidth();
-  const neck = usePageNeck(tun.length);
+  const neck = usePageNeck();
   /* Three chord cards per row (all seven on a big window), sized to the screen so nothing scrolls. */
   const cardW = cardWidth(useContentWidth(), useRoomy() ? 7 : 3);
   const sc = SCALES[scale];

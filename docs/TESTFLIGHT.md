@@ -33,6 +33,12 @@ Tempus Tuner. After that the archive, signing and upload steps are the same as T
 
 The build number is the workflow's run number, so it always goes up.
 
+## iPad
+
+The same build runs on iPhone and iPad. TestFlight on an iPad offers it with the same Apple ID. The iPad app turns
+freely and works in any window size, next to other apps too, so pages must fit from about 320 to 1376 points wide.
+`src/ui/layout.ts` decides when a page gets its big layout. The App Store listing also needs iPad screenshots.
+
 ## Other ways to build (optional)
 
 - **Xcode on a Mac:** `npm install`, `npx expo prebuild --platform ios`, open `ios/Pathfinder.xcworkspace`,

@@ -1,6 +1,6 @@
 name: TestFlight
 
-# Builds the iPhone app on a GitHub Mac, signs it with your Apple Developer account and
+# Builds the iPhone and iPad app on a GitHub Mac, signs it with your Apple Developer account and
 # uploads it to TestFlight. Same setup as Tempus Tuner: no Expo account, no Mac of your own.
 # Runs on every push to main, or by hand from the Actions tab. Needs these repository secrets:
 #   APPLE_TEAM_ID         10-character Team ID (developer.apple.com > Membership)

@@ -47,7 +47,7 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 **M3: sharing and polish**
 - Share PDF chord chart in Chord Wizard's layout (share sheet).
 - Favourites.
-- Accessibility pass (VoiceOver labels on every dot), Dynamic Type, iPad layout check.
+- Accessibility pass (VoiceOver labels on every dot), Dynamic Type.
 
 **Build 14: usability, function and appearance pass**
 - Every + Add confirms with View and Undo; Clear, remove and delete can be undone; all buttons are 44 pt or more.
