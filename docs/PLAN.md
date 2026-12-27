@@ -39,6 +39,12 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 - Settings: instrument (guitar 6/7/8, bass 4/5/6), tunings, scale display, chord chart display, lefty, haptics, About.
 - CI (typecheck, lint, tests, web bundle) and a TestFlight workflow.
 
+**Custom scale shapes**
+- Scales > Custom: tap scale notes to make a shape, name it, save as many as you like. A shape belongs to its scale,
+  instrument and tuning, and moves along the neck with the key (src/state/shapes.ts).
+- The neck shows note names in Custom, and the next scale note after the last tap in green.
+- The top of Scales lists the scale notes with their steps: H, W, W+H (3 half steps), 2W (4).
+
 **M2: sound**
 - Recorded notes mixed into audio buffers, offline (Karplus-Strong pluck until they load).
 - Single-note taps on the neck sound; chords only from play buttons (never on tap/add); Play scale;

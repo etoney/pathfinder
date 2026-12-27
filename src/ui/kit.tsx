@@ -71,9 +71,9 @@ export function GradientTitle({ text, size, width, palette = 'chrome', letterSpa
   );
 }
 
-export function SmallButton({ title, onPress, style, accent }: { title: string; onPress: () => void; style?: StyleProp<ViewStyle>; accent?: boolean }) {
+export function SmallButton({ title, onPress, style, accent, disabled }: { title: string; onPress: () => void; style?: StyleProp<ViewStyle>; accent?: boolean; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.small, accent && s.smallAccent, pressed && s.pressed, style]}>
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [s.small, accent && s.smallAccent, pressed && s.pressed, disabled && s.disabled, style]}>
       <Text style={[s.smallText, accent && { color: '#fff' }]}>{title}</Text>
     </Pressable>
   );
@@ -90,6 +90,7 @@ export const s = StyleSheet.create({
     ...glow(colors.neonDeep, 14, 0.18),
   },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  disabled: { opacity: 0.4 },
   label: {
     fontFamily: fonts.label,
     fontSize: 11,

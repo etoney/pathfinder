@@ -1,19 +1,19 @@
-/** Scale positions: the five CAGED shapes and the 3-notes-per-string (or pentatonic box) patterns. */
+/** Scale positions: the five CAGED shapes and the 3-notes-per-string (or pentatonic box) patterns. The player's own shapes have the same form. */
 import { FRETS, SCALES, type InstrumentId } from './instruments';
 import { mod12 } from './notes';
 
 export interface ScalePosition {
   id: string;
-  /** Shape letter (CAGED) or pattern number: the scale degree the pattern starts on. */
+  /** Shape letter (CAGED), pattern number (the scale degree the pattern starts on) or the player's own name for it. */
   name: string;
-  kind: 'caged' | 'nps';
+  kind: 'caged' | 'nps' | 'custom';
   lo: number;
   hi: number;
-  /** CAGED colour. */
+  /** Shape colour; 'nps' patterns have none. */
   color?: string;
   /** Notes on each string, for 'nps' patterns: 3, or 2 for five-note scales. */
   perString?: number;
-  /** For 3nps / box patterns: the exact "string:fret" cells in the pattern. */
+  /** For 3nps / box patterns and custom shapes: the exact "string:fret" cells in the pattern. */
   keys?: Set<string>;
 }
 

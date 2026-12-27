@@ -8,9 +8,11 @@ import { colors, fonts } from '../ui/theme';
 
 /**
  * root: chrome dot. note: neon-blue orb. faint: a scale note outside the chosen shape (dim, still labelled).
- * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder (amber).
+ * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder or for a custom shape (amber).
+ * next: the scale note that follows the last one tapped (green).
  */
-export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'picked';
+export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'picked' | 'next';
+export const NEXT_COLOR = '#22c55e';
 export interface NeckDot {
   string: number;
   fret: number;
@@ -91,6 +93,8 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   const boardW = frets * FRET_W;
   const crest = Math.min(44, boardH - 8);
 
+  const picked = new Set(dots.filter((d) => d.kind === 'picked').map((d) => `${d.string}:${d.fret}`));
+
   const scroller = useRef<ScrollViewInstance>(null);
   const [viewW, setViewW] = useState(0);
   useEffect(() => {
@@ -153,11 +157,11 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
             const cy = rowY(d.string);
             const k = d.kind;
             const r = (k === 'ghost' ? 9 : 13) * dotScale;
-            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'faint' ? '#070c1c' : '#060a18';
-            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
-            const ringW = d.ring ? 2.5 : k === 'picked' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
-            const text = k === 'root' || k === 'picked' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
-            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : null;
+            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'next' ? NEXT_COLOR : k === 'faint' ? '#070c1c' : '#060a18';
+            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'next' ? '#bbf7d0' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
+            const ringW = d.ring ? 2.5 : k === 'picked' || k === 'next' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
+            const text = k === 'root' || k === 'picked' || k === 'next' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
+            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'next' ? 'rgba(34,197,94,0.45)' : null;
             return (
               <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
                 {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
@@ -181,6 +185,7 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
                 <Pressable
                   key={`c${s}:${f}`}
                   accessibilityRole="button"
+                  accessibilityState={{ selected: picked.has(`${s}:${f}`) }}
                   accessibilityLabel={`String ${n - s}, ${f === 0 ? 'open' : 'fret ' + f}`}
                   onPress={() => onCellPress(s, f)}
                   style={{ position: 'absolute', left: fretX(f) - w / 2, top: rowY(s) - ROW_H / 2, width: w, height: ROW_H }}
