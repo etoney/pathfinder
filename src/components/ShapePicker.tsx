@@ -108,7 +108,7 @@ const st = StyleSheet.create({
   divider: { width: 1, height: 28, backgroundColor: colors.borderStrong },
   choices: { flexDirection: 'row', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  own: { minWidth: 84, maxWidth: '100%', minHeight: 52, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)' },
+  own: { minWidth: 84, maxWidth: 280, minHeight: 52, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(6,11,28,0.8)' },
   ownName: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 21 },
   actions: { flexDirection: 'row', gap: 8 },
   ask: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
