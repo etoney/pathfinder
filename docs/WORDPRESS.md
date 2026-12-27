@@ -16,6 +16,8 @@ Raise `version` in `package.json` for each release, as the plugin takes its vers
 
 Nothing is sent to the server: settings and charts stay in the visitor's own browser.
 
+A computer or tablet window gets the same big layouts as the iPad app (`src/ui/layout.ts`).
+
 ## What differs from the phone app
 
 - A wide window shows the whole neck, all seven key chords in a row, and the big chord beside its shapes (`src/ui/layout.ts`).

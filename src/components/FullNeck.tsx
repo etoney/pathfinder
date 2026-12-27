@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Hint, SmallButton } from '../ui/kit';
 import { canTurn, turnSideways, turnUpright } from '../ui/orientation';
-import { useRoomy } from '../ui/layout';
+import { isPad, useRoomy } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 import { Fretboard, neckFit, type NeckDot } from './Fretboard';
 
@@ -41,8 +41,8 @@ export function FullNeck({ title, children, tun, dots, lefty, onCellPress }: {
 
 export function FullNeckButton({ style }: { style?: object }) {
   const roomy = useRoomy();
-  /* A computer window already shows the whole neck. */
-  if (roomy) return null;
+  /* An iPad or a computer window already shows the whole neck, and turning wouldn't help a narrow iPad window. */
+  if (roomy || isPad) return null;
   if (!canTurn) return <Hint style={[{ alignSelf: 'center' }, style]}>Turn your phone sideways for the full neck.</Hint>;
   return <SmallButton title="⤢  Full neck" onPress={turnSideways} style={style} />;
 }

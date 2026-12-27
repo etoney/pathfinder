@@ -8,7 +8,7 @@ import { KeySheet } from '../components/KeySheet';
 import { useApp } from '../state/AppState';
 import { INSTRUMENTS, SCALES, noteName } from '../theory';
 import { GradientTitle, Label } from '../ui/kit';
-import { usePageWidth, useRoomy } from '../ui/layout';
+import { usePageWidth, useRoomy, useTall } from '../ui/layout';
 import { colors, fonts, glow } from '../ui/theme';
 
 const TILES: { route: '/scales' | '/chords' | '/tap' | '/charts' | '/more'; title: string; sub: string; icon: string }[] = [
@@ -19,9 +19,9 @@ const TILES: { route: '/scales' | '/chords' | '/tap' | '/charts' | '/more'; titl
   { route: '/more', title: 'Instrument', sub: '', icon: 'M6 9h12M6 15h12M9 7v4M15 13v4' },
 ];
 
-function HexIcon({ d }: { d: string }) {
+function HexIcon({ d, size = 52 }: { d: string; size?: number }) {
   return (
-    <Svg width={52} height={52} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M12 1.5l9.1 5.25v10.5L12 22.5l-9.1-5.25V6.75z" fill="rgba(6,17,49,0.8)" stroke={colors.neonBright} strokeWidth={0.9} />
       <Path d={d} stroke={colors.neonSoft} strokeWidth={1.1} strokeLinejoin="round" />
     </Svg>
@@ -37,15 +37,16 @@ export default function Home() {
   const tuningName = (instrument.tunings[tuning] ?? instrument.tunings[0]).name;
   const pageWidth = usePageWidth();
   const roomy = useRoomy();
-  const titleW = Math.max(0, Math.min(width - 32, 420));
+  const tall = useTall();
+  const titleW = Math.max(0, Math.min(width - 32, tall ? 600 : 420));
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingTop: insets.top, paddingBottom: 24 }, pageWidth]}>
-      <View style={st.hero}>
-        <Image source={require('../../assets/images/tower2.png')} style={st.tower} resizeMode="contain" accessibilityIgnoresInvertColors />
+      <View style={[st.hero, tall && st.tallHero]}>
+        <Image source={require('../../assets/images/tower2.png')} style={[st.tower, tall && st.tallTower]} resizeMode="contain" accessibilityIgnoresInvertColors />
         <GearButton style={st.gear} />
         <View style={st.byline}>
-          <Image source={require('../../assets/images/crest.png')} style={st.crest} resizeMode="contain" accessibilityLabel="Castle Danger crest" />
+          <Image source={require('../../assets/images/crest.png')} style={[st.crest, tall && st.tallCrest]} resizeMode="contain" accessibilityLabel="Castle Danger crest" />
           <View style={{ gap: 4 }}>
             <Text style={st.by1}>By Castle Danger</Text>
             <Text style={st.by2}>Music Company</Text>
@@ -53,8 +54,8 @@ export default function Home() {
         </View>
         {/* zIndex: browsers otherwise paint the castle over the end of the title */}
         <View style={{ zIndex: 1 }}>
-          <GradientTitle text="PATHFINDER" size={Math.min(52, titleW / 6.9)} width={titleW} palette="chrome" />
-          <GradientTitle text="SCALES & CHORDS" size={Math.min(29, titleW / 11.5)} width={titleW} palette="neon" />
+          <GradientTitle text="PATHFINDER" size={Math.min(tall ? 80 : 52, titleW / 6.9)} width={titleW} palette="chrome" />
+          <GradientTitle text="SCALES & CHORDS" size={Math.min(tall ? 44 : 29, titleW / 11.5)} width={titleW} palette="neon" />
         </View>
         <View style={st.divider}>
           <View style={st.line} />
@@ -76,8 +77,8 @@ export default function Home() {
 
         <View style={roomy ? st.tileGrid : st.tileList}>
         {TILES.map((t) => (
-          <Pressable key={t.title} accessibilityRole="button" onPress={() => router.navigate(t.route)} style={({ pressed }) => [st.tile, roomy && st.gridTile, pressed && { opacity: 0.85 }]}>
-            <HexIcon d={t.icon} />
+          <Pressable key={t.title} accessibilityRole="button" onPress={() => router.navigate(t.route)} style={({ pressed }) => [st.tile, roomy && st.gridTile, tall && st.tallTile, pressed && { opacity: 0.85 }]}>
+            <HexIcon d={t.icon} size={tall ? 72 : 52} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={st.tileTitle}>{t.title}</Text>
               <Text style={st.tileSub}>{t.sub || `${instrument.name} · ${tuningName}`}</Text>
@@ -118,6 +119,10 @@ const st = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1,
     borderColor: colors.border, backgroundColor: colors.panel, ...glow(colors.neonDeep, 12, 0.25),
   },
+  tallHero: { paddingBottom: 28 },
+  tallTower: { width: 326, height: 360 },
+  tallCrest: { width: 140, height: 140 },
+  tallTile: { paddingVertical: 28, paddingHorizontal: 20 },
   tileTitle: { fontFamily: fonts.labelBold, fontSize: 21, letterSpacing: 1, textTransform: 'uppercase', color: colors.text },
   tileSub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
   chev: { fontSize: 28, color: colors.neonSoft },

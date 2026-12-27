@@ -7,7 +7,7 @@ import { usePageWidth } from '../ui/layout';
 /** Charts: the saved chord progressions and the editor. The open one is always in the app's selected key. */
 export default function Charts() {
   const [dragging, setDragging] = useState(false);
-  const pageWidth = usePageWidth('column');
+  const pageWidth = usePageWidth();
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Charts" />

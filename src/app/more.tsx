@@ -6,7 +6,7 @@ import { useApp } from '../state/AppState';
 import { clearLastError, readLastError, type SavedError } from '../state/crashLog';
 import { INSTRUMENTS, INSTRUMENT_ORDER } from '../theory';
 import { Hint, Label, Panel, Pill, Segmented, SmallButton } from '../ui/kit';
-import { usePageWidth } from '../ui/layout';
+import { isPad, usePageWidth } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 export default function More() {
@@ -63,7 +63,8 @@ export default function More() {
           </View>
           <Switch value={lefty} onValueChange={(v) => set({ lefty: v })} trackColor={{ true: colors.neon, false: '#1e293b' }} />
         </Panel>
-        {Platform.OS === 'web' ? null : <Panel style={st.switchRow}>
+        {/* iPads have nothing to buzz with. */}
+        {Platform.OS === 'web' || isPad ? null : <Panel style={st.switchRow}>
           <View style={{ flex: 1 }}>
             <Text style={st.switchTitle}>Haptics</Text>
             <Hint>A short buzz on each tap, where the phone supports it.</Hint>
