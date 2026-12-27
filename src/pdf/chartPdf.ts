@@ -153,7 +153,7 @@ export function chartPDF(o: PdfOptions): Uint8Array {
     const mx = fd.length ? Math.max(...fd) : 0, mn = fd.length ? Math.min(...fd) : 1, base = mx <= 5 ? 1 : mn;
     for (let r = 0; r <= 5; r++) line(L, T + r * G, L + 75, T + r * G, r === 0 && base === 1 ? 3.2 : 0.7, r === 0 && base === 1 ? INK : MUT);
     for (let s = 0; s < n; s++) line(L + s * S, T, L + s * S, T + 5 * G, 0.9, INK);
-    if (base > 1) text(base + 'fr', L - 6, T + G * 0.5 + 3, 8, true, RED, 'r');
+    if (base > 1) text(base + 'fr', L - 7, T + G + 3.5, 10, true, RED, 'r');
     fr.forEach((v, s) => {
       const sx = L + s * S, my = T - 9;
       if (v < 0 && !o.bass) { line(sx - 3, my - 3, sx + 3, my + 3, 1.1, MUT); line(sx - 3, my + 3, sx + 3, my - 3, 1.1, MUT); }
