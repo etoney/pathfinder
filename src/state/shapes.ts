@@ -35,14 +35,16 @@ export const toggleCell = (shape: CustomShape, c: string): CustomShape => ({
 export const sameHome = (a: ShapeHome, b: ShapeHome) => a.scale === b.scale && a.inst === b.inst && a.tuning === b.tuning;
 
 /**
- * The scale note to play after the last one tapped: the next pitch up that the shape doesn't have yet.
- * Null before the first tap and at the top of the neck. Cells are kept in the order they were tapped.
+ * The scale note to play after the last one tapped: the next pitch up (or down) that the shape doesn't have yet.
+ * Null before the first tap and at the end of the neck. Cells are kept in the order they were tapped.
  */
-export function nextPitch(shape: CustomShape, steps: number[], tun: number[]): number | null {
+export function nextPitch(shape: CustomShape, steps: number[], tun: number[], down = false): number | null {
   const has = shape.cells.map(parse).map(([s, f]) => tun[s] + f);
   if (!has.length) return null;
+  const low = Math.min(...tun);
   const top = Math.max(...tun) + FRETS;
-  for (let m = has[has.length - 1] + 1; m <= top; m++) if (steps.includes(mod12(m - shape.root)) && !has.includes(m)) return m;
+  const by = down ? -1 : 1;
+  for (let m = has[has.length - 1] + by; m >= low && m <= top; m += by) if (steps.includes(mod12(m - shape.root)) && !has.includes(m)) return m;
   return null;
 }
 
