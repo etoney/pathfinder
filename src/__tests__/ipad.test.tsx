@@ -52,6 +52,15 @@ it('keeps the pages, tabs and rotation on an iPad, whatever the window', async (
   await resize(820, 1180);
   expect(tabMax()).toBe(140);
 
+  /* Home: the tiles are never put in wrapping rows, which iPads squeezed into one row of unreadable columns in build 28. */
+  await act(async () => { fireEvent.press(screen.getAllByLabelText('Home')[0]); });
+  await wait(500);
+  for (const [w, h] of [[744, 1133], [1180, 820]]) {
+    await resize(w, h);
+    let view = screen.getByText('Build, play and share your chord charts').parent;
+    for (; view; view = view.parent) expect(StyleSheet.flatten(view.props.style)?.flexWrap).toBeUndefined();
+  }
+
   await act(async () => { fireEvent.press(screen.getAllByLabelText('Settings')[0]); });
   await wait(500);
   expect(screen.getByText('Left-handed mode')).toBeTruthy();
