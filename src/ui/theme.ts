@@ -19,6 +19,9 @@ export const colors = {
   neonText: ['#cfe3ff', '#5aa2ff', '#1d5fe0', '#7fb8ff'] as const,
   /** Neon finger colours: 1 violet, 2 blue, 3 cyan, 4 silver. */
   fingers: ['#8b5cf6', '#3b82f6', '#22d3ee', '#cbd5e1'],
+  /** Notes of a scale's descending form. */
+  down: '#fb7185',
+  downDeep: '#be123c',
   root: '#e8f0ff',
   ebony: '#0b0d14',
   fret: '#8b9099',

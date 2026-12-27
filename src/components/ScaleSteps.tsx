@@ -8,23 +8,25 @@ import { NEXT_COLOR } from './Fretboard';
 const STEP = ['', 'H', 'W', 'W+H', '2W'];
 const SPOKEN = ['', 'half step', 'whole step', 'whole and a half step', 'two whole steps'];
 
-/** The scale's notes up to the octave, with the step to the next note under each pair. */
-export function ScaleSteps({ root, steps, flats, next }: {
+/** The scale's notes up to the octave, or down from it, with the step to the next note under each pair. */
+export function ScaleSteps({ root, steps, flats, next, down }: {
   root: number;
   steps: number[];
   flats: boolean;
   /** Pitch class to mark as the next note. */
   next?: number | null;
+  /** Lists the notes from high to low, in the descending colour. */
+  down?: boolean;
 }) {
-  const all = [...steps, 12];
+  const all = down ? [12, ...[...steps].reverse()] : [...steps, 12];
   const names = all.map((x) => noteName(mod12(root + x), flats));
-  const sizes = steps.map((x, i) => all[i + 1] - x);
+  const sizes = steps.map((_, i) => Math.abs(all[i + 1] - all[i]));
   const spoken = names.map((n, i) => (i < sizes.length ? `${n}, ${SPOKEN[sizes[i]]}` : n)).join(', ');
   return (
-    <View accessible accessibilityLabel={`Scale notes: ${spoken}`} style={st.box}>
+    <View accessible accessibilityLabel={`Scale notes${down ? ' going down' : ''}: ${spoken}`} style={st.box}>
       <View style={st.row}>
         {names.map((n, i) => (
-          <Text key={i} style={[st.note, mod12(all[i]) === 0 && st.root, next === mod12(root + all[i]) && { color: NEXT_COLOR }]}>{n}</Text>
+          <Text key={i} style={[st.note, down && { color: colors.down }, mod12(all[i]) === 0 && st.root, next === mod12(root + all[i]) && { color: NEXT_COLOR }]}>{n}</Text>
         ))}
       </View>
       {/* Half a note's width in from each side, so every step sits between its two notes. */}
