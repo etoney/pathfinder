@@ -7,11 +7,11 @@ import { useContentWidth, useRoomy, useTall } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /**
- * root: chrome dot. note: neon-blue orb. faint: a scale note outside the chosen shape (dim, still labelled).
+ * root: chrome dot. note: neon-blue orb. down: a note of a scale's descending form (rose orb). faint: a scale note outside the chosen shape (dim, still labelled).
  * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder or for a custom shape (amber).
  * next: the scale note that follows the last one tapped (green).
  */
-export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'picked' | 'next';
+export type DotKind = 'root' | 'note' | 'down' | 'faint' | 'ghost' | 'picked' | 'next';
 export const NEXT_COLOR = '#22c55e';
 export interface NeckDot {
   string: number;
@@ -119,6 +119,11 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
               <Stop offset="0.7" stopColor="#1d4ed8" />
               <Stop offset="1" stopColor="#1d4ed8" />
             </RadialGradient>
+            <RadialGradient id="orbDown" cx="35%" cy="30%" r="70%">
+              <Stop offset="0" stopColor={colors.down} />
+              <Stop offset="0.7" stopColor={colors.downDeep} />
+              <Stop offset="1" stopColor={colors.downDeep} />
+            </RadialGradient>
             <RadialGradient id="chrome" cx="40%" cy="25%" r="75%">
               <Stop offset="0" stopColor="#ffffff" />
               <Stop offset="0.45" stopColor="#cbd5e1" />
@@ -157,11 +162,11 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
             const cy = rowY(d.string);
             const k = d.kind;
             const r = (k === 'ghost' ? 9 : 13) * dotScale;
-            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? '#f59e0b' : k === 'next' ? NEXT_COLOR : k === 'faint' ? '#070c1c' : '#060a18';
-            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'next' ? '#bbf7d0' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
+            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'down' ? 'url(#orbDown)' : k === 'picked' ? '#f59e0b' : k === 'next' ? NEXT_COLOR : k === 'faint' ? '#070c1c' : '#060a18';
+            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'down' ? '#fecdd3' : k === 'picked' ? '#ffd27a' : k === 'next' ? '#bbf7d0' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
             const ringW = d.ring ? 2.5 : k === 'picked' || k === 'next' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
-            const text = k === 'root' || k === 'picked' || k === 'next' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
-            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'next' ? 'rgba(34,197,94,0.45)' : null;
+            const text = k === 'root' || k === 'picked' || k === 'next' ? '#0b1530' : k === 'note' || k === 'down' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
+            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'down' ? 'rgba(251,113,133,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'next' ? 'rgba(34,197,94,0.45)' : null;
             return (
               <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
                 {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
@@ -208,9 +213,11 @@ export function scaleDots(opts: {
   inPosition: (s: number, f: number) => boolean;
   /** A shape is chosen: notes outside it go faint, notes inside get its ring colour. */
   position?: { ring?: string } | null;
+  /** The notes are a scale's descending form. */
+  down?: boolean;
   frets?: number;
 }): NeckDot[] {
-  const { tun, root, steps, flats, display, inPosition, position } = opts;
+  const { tun, root, steps, flats, display, inPosition, position, down } = opts;
   const frets = opts.frets ?? FRETS;
   const out: NeckDot[] = [];
   tun.forEach((m, s) => {
@@ -225,7 +232,7 @@ export function scaleDots(opts: {
       }
       const label = display === 'notes' ? noteName(pc, flats) : display === 'intervals' ? (iv === 0 ? 'R' : scaleIntervalLabel(iv, steps)) : String(deg + 1);
       if (!inPosition(s, f)) out.push({ string: s, fret: f, label, kind: 'faint' });
-      else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : 'note', ring: position?.ring });
+      else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : down ? 'down' : 'note', ring: position?.ring });
     }
   });
   return out;

@@ -8,6 +8,8 @@ export interface Scale {
   parentOffset: number;
   /** Index of the 7-note scale whose chords harmonise this scale. */
   harmony: number;
+  /** Index of the scale played on the way down, for a scale that changes. */
+  down?: number;
 }
 
 export const SCALES: Scale[] = [
@@ -19,7 +21,7 @@ export const SCALES: Scale[] = [
   { name: 'Minor (Aeolian)', steps: [0, 2, 3, 5, 7, 8, 10], parentOffset: 3, harmony: 5 },
   { name: 'Locrian', steps: [0, 1, 3, 5, 6, 8, 10], parentOffset: 1, harmony: 6 },
   { name: 'Harmonic minor', steps: [0, 2, 3, 5, 7, 8, 11], parentOffset: 3, harmony: 7 },
-  { name: 'Melodic minor', steps: [0, 2, 3, 5, 7, 9, 11], parentOffset: 3, harmony: 8 },
+  { name: 'Melodic minor (modern)', steps: [0, 2, 3, 5, 7, 9, 11], parentOffset: 3, harmony: 8 },
   { name: 'Major pentatonic', steps: [0, 2, 4, 7, 9], parentOffset: 0, harmony: 0 },
   { name: 'Minor pentatonic', steps: [0, 3, 5, 7, 10], parentOffset: 3, harmony: 5 },
   { name: 'Blues', steps: [0, 3, 5, 6, 7, 10], parentOffset: 3, harmony: 5 },
@@ -46,12 +48,14 @@ export const SCALES: Scale[] = [
   { name: 'Ethiopian Bati minor', steps: [0, 3, 5, 7, 10], parentOffset: 3, harmony: 5 },
   { name: 'Ethiopian Ambassel', steps: [0, 1, 5, 7, 8], parentOffset: 8, harmony: 2 },
   { name: 'Ethiopian Anchihoye', steps: [0, 1, 5, 6, 9], parentOffset: 1, harmony: 26 },
+  /* Raised 6th and 7th going up, natural minor coming down (Emil, 2026-12-27). */
+  { name: 'Melodic minor (classical)', steps: [0, 2, 3, 5, 7, 9, 11], parentOffset: 3, harmony: 8, down: 5 },
 ];
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 /** How the scale picker groups the list. */
 export const SCALE_GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Modes', ids: range(0, 6) },
-  { title: 'Minor, pentatonic & blues', ids: range(7, 11) },
+  { title: 'Minor, pentatonic & blues', ids: [7, 8, 33, 9, 10, 11] },
   { title: 'Exotic', ids: [...range(12, 21), 26] },
   { title: 'Japanese & Egyptian', ids: range(22, 25) },
   { title: 'Ethiopian (qenet)', ids: range(27, 32) },

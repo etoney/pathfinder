@@ -11,15 +11,17 @@ import { ShapePicker } from '../components/ShapePicker';
 import { useApp } from '../state/AppState';
 import { cell, cellsInKey, freeName, newShape, nextPitch, sameHome, shapePosition, toggleCell, type CustomShape } from '../state/shapes';
 import { playChord, playRun } from '../audio/sound';
-import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, positionNotes, scalePositions, type ScalePosition } from '../theory';
-import { Hint, Label, SmallButton } from '../ui/kit';
+import { SCALES, chordParts, defaultVoicing, inPosition, keyTheory, mod12, noteName, positionNotes, scalePositions, type ScalePosition } from '../theory';
+import { Hint, Label, Pill, Segmented, SmallButton } from '../ui/kit';
 import { cardWidth, useContentWidth, usePageWidth, useRoomy } from '../ui/layout';
 import { useLandscape } from '../ui/orientation';
 import { colors } from '../ui/theme';
 
 export default function Scales() {
   const app = useApp();
-  const { root, scale, tun, inst, tuning, lefty, bass, scaleDisplay, tap } = app;
+  const { root, tun, inst, tuning, lefty, bass, scaleDisplay, tap } = app;
+  /** Shows the way down, on a scale that has its own. */
+  const [goDown, setGoDown] = useState(false);
   const [posId, setPosId] = useState<string | null>(null);
   /** The custom shape being made or changed. */
   const [draft, setDraft] = useState<CustomShape | null>(null);
@@ -28,6 +30,11 @@ export default function Scales() {
   const neck = usePageNeck();
   /* Three chord cards per row (all seven on a big window), sized to the screen so nothing scrolls. */
   const cardW = cardWidth(useContentWidth(), useRoomy() ? 7 : 3);
+  const key = SCALES[app.scale];
+  const twoWay = key.down !== undefined;
+  const down = twoWay && goDown;
+  /* The way down is a scale of its own: its notes, shapes and chords all come from there. */
+  const scale = down ? key.down! : app.scale;
   const sc = SCALES[scale];
   /* Chords at the bottom are ALWAYS triads in their easiest shape, whatever the Chords page shows. */
   const tri = useMemo(() => keyTheory(root, scale, 0), [root, scale]);
@@ -39,17 +46,17 @@ export default function Scales() {
   /* A half-made shape waits while another key or tuning is on show. */
   const making = draft && draft.root === root && sameHome(draft, { scale, inst, tuning }) ? draft : null;
   const pos: ScalePosition | null = making ? shapePosition(making, root) : positions.find((p) => p.id === posId) ?? null;
-  const next = useMemo(() => (making ? nextPitch(making, sc.steps, tun) : null), [making, sc.steps, tun]);
+  const next = useMemo(() => (making ? nextPitch(making, sc.steps, tun, down) : null), [making, sc.steps, tun, down]);
   const dots = useMemo(() => {
     /* Custom always shows note names; the display chosen in Settings stays for the rest. */
-    const look = { tun, root, steps: sc.steps, flats: tri.flats, display: making || pos?.kind === 'custom' ? 'notes' as const : scaleDisplay };
+    const look = { tun, root, steps: sc.steps, flats: tri.flats, down, display: making || pos?.kind === 'custom' ? 'notes' as const : scaleDisplay };
     if (!making) return scaleDots({ ...look, inPosition: (s, f) => inPosition(pos, s, f), position: pos ? { ring: pos.color } : null });
     /* Only scale notes show. The tapped ones turn amber and the next one green, everywhere it can be played. A root keeps a white ring. */
     return scaleDots({ ...look, inPosition: () => true, position: {} }).map((d): NeckDot => {
       const kind = making.cells.includes(cell(d.string, d.fret)) ? 'picked' : tun[d.string] + d.fret === next ? 'next' : null;
       return kind ? { ...d, kind, ring: d.kind === 'root' ? '#ffffff' : undefined } : d;
     });
-  }, [tun, root, sc.steps, tri.flats, scaleDisplay, pos, making, next]);
+  }, [tun, root, sc.steps, tri.flats, scaleDisplay, pos, making, next, down]);
 
   const startShape = () => { tap(); app.hideToast(); setDraft(newShape({ scale, inst, tuning }, root)); };
   const editShape = () => {
@@ -86,15 +93,25 @@ export default function Scales() {
     setPosId(positions.find((p) => p.kind === 'custom' && p.id !== posId)?.id ?? null);
   };
 
+  const turn = (d: boolean) => { tap(); setGoDown(d); };
   const playScale = () => {
     tap();
-    /* A shape plays all of its own notes, low to high, so each one sounds different. */
-    if (pos) return playRun(positionNotes(pos, root, sc.steps, tun), bass);
-    /* All notes: from the lowest root on the neck, up one octave. */
+    const run = (notes: number[]) => playRun(down ? [...notes].reverse() : notes, bass);
+    /* A shape plays all of its own notes, low to high (high to low on the way down), so each one sounds different. */
+    if (pos) return run(positionNotes(pos, root, sc.steps, tun));
+    /* All notes: from the lowest root on the neck, one octave. */
     let low = Infinity;
     tun.forEach((m) => { for (let x = m; x <= m + 4; x++) if (mod12(x - root) === 0 && x < low) low = x; });
     if (!isFinite(low)) low = tun[0] + mod12(root - tun[0]);
-    playRun([...sc.steps.map((x) => low + x), low + 12], bass);
+    run([...sc.steps.map((x) => low + x), low + 12]);
+  };
+  /* Chords numbers the chords of the way up, so one from the way down opens by its name. */
+  const openChord = (i: number) => {
+    tap();
+    const c = tri.chords[i];
+    const parts = down ? chordParts(c.ints) : null;
+    app.showChord(parts ? { root: c.pc, bass: 'Root', ...parts } : i);
+    router.navigate('/chords');
   };
   const playChordC = (pos2: { pos: [number, number][] } | null, c: { pc: number; ints: number[] }) => {
     tap();
@@ -109,7 +126,8 @@ export default function Scales() {
 
   if (landscape) {
     return (
-      <FullNeck title={`${noteName(root, tri.flats)} ${sc.name}`} tun={tun} dots={dots} lefty={lefty} onCellPress={making ? tapNote : undefined}>
+      <FullNeck title={`${noteName(root, tri.flats)} ${key.name}`} tun={tun} dots={dots} lefty={lefty} onCellPress={making ? tapNote : undefined}>
+        {twoWay ? <Pill title={down ? '↓ Descending' : '↑ Ascending'} dot={down ? colors.down : colors.neon} onPress={() => turn(!down)} /> : null}
         {shapeButtons ?? <ShapePicker row {...picker} />}
         {playButton}
       </FullNeck>
@@ -120,7 +138,14 @@ export default function Scales() {
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Scales" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[st.page, pageWidth]}>
-        <ScaleSteps root={root} steps={sc.steps} flats={tri.flats} next={next === null ? null : mod12(next)} />
+        {twoWay ? (
+          <Segmented
+            options={[{ value: 'up', label: '↑ Ascending' }, { value: 'down', label: '↓ Descending', color: colors.downDeep }]}
+            value={down ? 'down' : 'up'}
+            onChange={(x) => turn(x === 'down')}
+          />
+        ) : null}
+        <ScaleSteps root={root} steps={sc.steps} flats={tri.flats} down={down} next={next === null ? null : mod12(next)} />
         {making ? (
           <ShapeNamePanel
             title={own.some((x) => x.id === making.id) ? 'Edit shape' : 'New shape'}
@@ -155,7 +180,7 @@ export default function Scales() {
                 flats={tri.flats}
                 lefty={lefty}
                 bass={bass}
-                onPress={() => { tap(); app.showChord(i); router.navigate('/chords'); }}
+                onPress={() => openChord(i)}
                 onAdd={v ? () => { tap(); app.addToProgression({ name: c.name, num: c.num ?? '', root: c.pc, ints: c.ints, pos: v.pos }); } : undefined}
                 onPlay={() => playChordC(v, c)}
                 width={cardW}

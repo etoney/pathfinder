@@ -139,6 +139,17 @@ describe('exotic and Ethiopian scales', () => {
   });
 });
 
+describe('classical melodic minor', () => {
+  it('goes up like the modern one and comes down as natural minor', () => {
+    const [modern, classical] = ['modern', 'classical'].map((x) => SCALES.find((s) => s.name === `Melodic minor (${x})`)!);
+    expect(classical.steps).toEqual(modern.steps);
+    expect(SCALES[classical.down!].steps).toEqual([0, 2, 3, 5, 7, 8, 10]);
+    expect(modern.down).toBeUndefined();
+    /* Saved keys hold the index. */
+    expect(SCALES.indexOf(modern)).toBe(8);
+  });
+});
+
 describe('chord builder', () => {
   it('describes every chord it can build, and the chords of the common scales', () => {
     BUILDER_QUALITIES.forEach((_, q) => builderOptions(q, 'None').s7.forEach((s7) => {
