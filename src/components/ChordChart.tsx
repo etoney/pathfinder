@@ -22,7 +22,8 @@ export function ChordChart({ pos, tun, rootPc, size = 'small', mode = 'fingers',
   const sp = big ? (n <= 4 ? 46 : n <= 6 ? 36 : n === 7 ? 31 : 27) : n <= 4 ? 18 : n <= 6 ? 13 : 10;
   const fh = big ? 46 : 15;
   const dot = big ? 30 : 10;
-  const lm = big ? 30 : 14;
+  // Room on the left for the fret number; the right side matches, so the board stays centered.
+  const lm = big ? 50 : 17;
   const by = big ? 52 : 14;
   const fretted = pos.map((p) => p[1]).filter((f) => f > 0);
   const hi = fretted.length ? Math.max(...fretted) : 1;
@@ -30,7 +31,7 @@ export function ChordChart({ pos, tun, rootPc, size = 'small', mode = 'fingers',
   const base = hi <= 4 ? 1 : lo;
   const rows = Math.max(4, hi - base + 1);
   const pad = big ? 14 : 4;
-  const w = lm + (n - 1) * sp + pad + (big ? 24 : 14);
+  const w = lm * 2 + (n - 1) * sp;
   const h = by + rows * fh + 6;
   const col = (s: number) => (lefty ? n - 1 - s : s);
   const x = (s: number) => lm + col(s) * sp;
@@ -56,8 +57,9 @@ export function ChordChart({ pos, tun, rootPc, size = 'small', mode = 'fingers',
       {tun.map((_, s) => (
         <Line key={'s' + s} x1={x(s)} x2={x(s)} y1={by} y2={by + rows * fh} stroke={colors.string} strokeOpacity={0.8} strokeWidth={big ? 1 + (n - 1 - s) * 0.3 : 1} />
       ))}
+      {/* The first row is fret `base`, so that fret's own wire is the line under it. */}
       {base > 1 ? (
-        <SvgText x={lm + (n - 1) * sp + pad + 3} y={by + fh / 2 + 4} fontSize={big ? 13 : 9} fill={colors.muted} fontFamily={fonts.label}>
+        <SvgText x={lm - pad - (big ? 8 : 2.5)} y={by + fh + (big ? 6 : 4)} fontSize={big ? 17 : 11} fill={colors.text} fontFamily={fonts.labelBold} textAnchor="end">
           {big ? base + 'fr' : String(base)}
         </SvgText>
       ) : null}
