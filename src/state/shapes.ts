@@ -1,5 +1,5 @@
 /** Scale shapes the player makes by tapping notes on the neck: the data, and where a shape sits in each key. */
-import { FRETS, type InstrumentId, type ScalePosition } from '../theory';
+import { FRETS, mod12, type InstrumentId, type ScalePosition } from '../theory';
 import { newId } from './songs';
 
 /** What a shape belongs to: its scale and the strings it was made on. */
@@ -33,6 +33,18 @@ export const toggleCell = (shape: CustomShape, c: string): CustomShape => ({
 });
 
 export const sameHome = (a: ShapeHome, b: ShapeHome) => a.scale === b.scale && a.inst === b.inst && a.tuning === b.tuning;
+
+/**
+ * The scale note to play after the last one tapped: the next pitch up that the shape doesn't have yet.
+ * Null before the first tap and at the top of the neck. Cells are kept in the order they were tapped.
+ */
+export function nextPitch(shape: CustomShape, steps: number[], tun: number[]): number | null {
+  const has = shape.cells.map(parse).map(([s, f]) => tun[s] + f);
+  if (!has.length) return null;
+  const top = Math.max(...tun) + FRETS;
+  for (let m = has[has.length - 1] + 1; m <= top; m++) if (steps.includes(mod12(m - shape.root)) && !has.includes(m)) return m;
+  return null;
+}
 
 /** The shape's cells in a key: moved up or down, whichever is nearer, so all of it is on the neck. Null when it is too wide to fit. */
 export function cellsInKey(shape: CustomShape, root: number): string[] | null {

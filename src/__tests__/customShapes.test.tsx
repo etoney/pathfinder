@@ -25,6 +25,8 @@ it('makes, saves, edits and deletes custom scale shapes', async () => {
   await settle();
   expect(screen.queryByLabelText('String 6, fret 5')).toBeNull();
 
+  expect(screen.getByLabelText('Scale notes: A, whole step, B, half step, C, whole step, D, whole step, E, half step, F, whole step, G, whole step, A')).toBeTruthy();
+
   /* Notes outside the scale can't be tapped in, and a second tap takes a note out. */
   await press('Custom');
   for (const at of ['6, fret 5', '6, fret 6', '6, fret 7', '6, fret 8', '6, fret 7']) await pressLabel(`String ${at}`);

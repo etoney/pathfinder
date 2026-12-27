@@ -9,7 +9,7 @@ export function ShapeNamePanel({ title, name, placeholder, onChange }: { title: 
   return (
     <Panel>
       <Label>{title}</Label>
-      <Hint>Tap the scale notes you want on the neck. Tap one again to take it out.</Hint>
+      <Hint>Tap the scale notes you want. Green is the next note in the scale. Tap a note again to take it out.</Hint>
       <TextInput
         value={name}
         onChangeText={onChange}

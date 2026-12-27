@@ -4,11 +4,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ChordCard } from '../components/ChordCard';
 import { Fretboard, scaleDots, usePageNeck, type NeckDot } from '../components/Fretboard';
 import { FullNeck, FullNeckButton } from '../components/FullNeck';
+import { ScaleSteps } from '../components/ScaleSteps';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ShapeButtons, ShapeNamePanel } from '../components/ShapeEditor';
 import { ShapePicker } from '../components/ShapePicker';
 import { useApp } from '../state/AppState';
-import { cell, cellsInKey, freeName, newShape, sameHome, shapePosition, toggleCell, type CustomShape } from '../state/shapes';
+import { cell, cellsInKey, freeName, newShape, nextPitch, sameHome, shapePosition, toggleCell, type CustomShape } from '../state/shapes';
 import { playChord, playRun } from '../audio/sound';
 import { SCALES, defaultVoicing, inPosition, keyTheory, mod12, noteName, positionNotes, scalePositions, type ScalePosition } from '../theory';
 import { Hint, Label, SmallButton } from '../ui/kit';
@@ -38,14 +39,17 @@ export default function Scales() {
   /* A half-made shape waits while another key or tuning is on show. */
   const making = draft && draft.root === root && sameHome(draft, { scale, inst, tuning }) ? draft : null;
   const pos: ScalePosition | null = making ? shapePosition(making, root) : positions.find((p) => p.id === posId) ?? null;
+  const next = useMemo(() => (making ? nextPitch(making, sc.steps, tun) : null), [making, sc.steps, tun]);
   const dots = useMemo(() => {
-    const look = { tun, root, steps: sc.steps, flats: tri.flats, display: scaleDisplay };
+    /* Custom always shows note names; the display chosen in Settings stays for the rest. */
+    const look = { tun, root, steps: sc.steps, flats: tri.flats, display: making || pos?.kind === 'custom' ? 'notes' as const : scaleDisplay };
     if (!making) return scaleDots({ ...look, inPosition: (s, f) => inPosition(pos, s, f), position: pos ? { ring: pos.color } : null });
-    /* Only scale notes show, and the tapped ones turn amber. A tapped root keeps a white ring. */
-    return scaleDots({ ...look, inPosition: () => true, position: {} }).map((d): NeckDot => (
-      making.cells.includes(cell(d.string, d.fret)) ? { ...d, kind: 'picked', ring: d.kind === 'root' ? '#ffffff' : undefined } : d
-    ));
-  }, [tun, root, sc.steps, tri.flats, scaleDisplay, pos, making]);
+    /* Only scale notes show. The tapped ones turn amber and the next one green, everywhere it can be played. A root keeps a white ring. */
+    return scaleDots({ ...look, inPosition: () => true, position: {} }).map((d): NeckDot => {
+      const kind = making.cells.includes(cell(d.string, d.fret)) ? 'picked' : tun[d.string] + d.fret === next ? 'next' : null;
+      return kind ? { ...d, kind, ring: d.kind === 'root' ? '#ffffff' : undefined } : d;
+    });
+  }, [tun, root, sc.steps, tri.flats, scaleDisplay, pos, making, next]);
 
   const startShape = () => { tap(); app.hideToast(); setDraft(newShape({ scale, inst, tuning }, root)); };
   const editShape = () => {
@@ -116,6 +120,7 @@ export default function Scales() {
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Scales" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[st.page, pageWidth]}>
+        <ScaleSteps root={root} steps={sc.steps} flats={tri.flats} next={next === null ? null : mod12(next)} />
         {making ? (
           <ShapeNamePanel
             title={own.some((x) => x.id === making.id) ? 'Edit shape' : 'New shape'}
