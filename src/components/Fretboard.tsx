@@ -2,24 +2,34 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Circle, Defs, G, Image as SvgImage, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { FRETS, mod12, noteName, scaleIntervalLabel } from '../theory';
+import { FRETS, mod12, noteName, scaleIntervalLabel, type Way } from '../theory';
 import { useContentWidth, useRoomy, useTall } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /**
- * root: chrome dot. note: neon-blue orb. down: a note only of a scale's descending form (rose orb). faint: a scale note outside the chosen shape (dim, still labelled).
+ * root: chrome dot. note: neon-blue orb. On a scale with two forms, notes are blue (ascending), rose (descending) or half and half; see form. faint: a scale note outside the chosen shape (dim, still labelled).
  * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder or for a custom shape (amber).
  * next: the scale note that follows the last one tapped (green).
  */
-export type DotKind = 'root' | 'note' | 'down' | 'faint' | 'ghost' | 'picked' | 'next';
+export type DotKind = 'root' | 'note' | 'faint' | 'ghost' | 'picked' | 'next';
 export const NEXT_COLOR = '#22c55e';
+const PICKED_COLOR = '#f59e0b';
+/** How each half of a note with a form looks. dark: takes a dark label. */
+const HALF: Record<Way | 'picked' | 'next', { fill: string; ring: string; glow: string; dark?: boolean }> = {
+  up: { fill: 'url(#orb)', ring: '#93c5fd', glow: 'rgba(59,130,246,0.45)' },
+  down: { fill: 'url(#orbDown)', ring: '#fecdd3', glow: 'rgba(251,113,133,0.45)' },
+  picked: { fill: PICKED_COLOR, ring: '#ffd27a', glow: 'rgba(245,158,11,0.45)', dark: true },
+  next: { fill: NEXT_COLOR, ring: '#bbf7d0', glow: 'rgba(34,197,94,0.45)', dark: true },
+};
 export interface NeckDot {
   string: number;
   fret: number;
   label: string;
   kind: DotKind;
-  /** A 'root' or 'note' that is in both the ascending and the descending form: half blue, half rose. */
-  split?: boolean;
+  /** For a 'root' or 'note' of a scale with two forms: the one it is in, or both (half blue, half rose). */
+  form?: Way | 'both';
+  /** Marks one or both halves of a note with a form as tapped or next. */
+  marks?: Partial<Record<Way, 'picked' | 'next'>>;
   /** Ring colour, e.g. the CAGED shape colour. */
   ring?: string;
 }
@@ -95,7 +105,7 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
   const boardW = frets * FRET_W;
   const crest = Math.min(44, boardH - 8);
 
-  const picked = new Set(dots.filter((d) => d.kind === 'picked').map((d) => `${d.string}:${d.fret}`));
+  const picked = new Set(dots.filter((d) => d.kind === 'picked' || d.marks?.up === 'picked' || d.marks?.down === 'picked').map((d) => `${d.string}:${d.fret}`));
 
   const scroller = useRef<ScrollViewInstance>(null);
   const [viewW, setViewW] = useState(0);
@@ -165,26 +175,34 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
             const k = d.kind;
             const r = (k === 'ghost' ? 9 : 13) * dotScale;
             const root = k === 'root';
-            const split = !!d.split && (root || k === 'note');
             /** The left or right half of a circle. */
             const half = (size: number, right = true) => `M ${cx} ${cy - size} A ${size} ${size} 0 0 ${right ? 1 : 0} ${cx} ${cy + size} Z`;
-            const fill = split ? 'url(#orb)' : root ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'down' ? 'url(#orbDown)' : k === 'picked' ? '#f59e0b' : k === 'next' ? NEXT_COLOR : k === 'faint' ? '#070c1c' : '#060a18';
-            /* A split root shows by its thick white ring, also inside a coloured shape. */
-            const ring = split && root ? '#ffffff' : d.ring ?? (split || root ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'down' ? '#fecdd3' : k === 'picked' ? '#ffd27a' : k === 'next' ? '#bbf7d0' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
-            const ringW = split && root ? 3.5 : d.ring ? 2.5 : k === 'picked' || k === 'next' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
-            const text = split ? '#ffffff' : root || k === 'picked' || k === 'next' ? '#0b1530' : k === 'note' || k === 'down' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
-            const glow = root ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'down' ? 'rgba(251,113,133,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'next' ? 'rgba(34,197,94,0.45)' : null;
+            /* Left is ascending and right descending; a note of one form has it on both sides. */
+            const sides = d.form && (root || k === 'note') ? ([d.form === 'down' ? 'down' : 'up', d.form === 'up' ? 'up' : 'down'] as const).map((w) => HALF[d.marks?.[w] ?? w]) : null;
+            const marked = sides?.filter((x) => x.dark).length ?? 0;
+            const fill = root ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'picked' ? PICKED_COLOR : k === 'next' ? NEXT_COLOR : k === 'faint' ? '#070c1c' : '#060a18';
+            /* A root with a form shows by its thick white ring, also inside a coloured shape. */
+            const ring = sides && root ? '#ffffff' : d.ring ?? (sides ? (sides[0] === sides[1] ? sides[0].ring : '#e2e8f0') : root ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'picked' ? '#ffd27a' : k === 'next' ? '#bbf7d0' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
+            const ringW = sides && root ? 3.5 : d.ring ? 2.5 : k === 'picked' || k === 'next' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
+            const text = sides ? (marked === 2 ? '#0b1530' : '#ffffff') : root || k === 'picked' || k === 'next' ? '#0b1530' : k === 'note' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
+            const glow = root ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'next' ? 'rgba(34,197,94,0.45)' : null;
             return (
               <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
-                {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : split ? (
+                {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : sides ? (
                   <>
-                    <Path d={half(r + 5, false)} fill="rgba(59,130,246,0.45)" />
-                    <Path d={half(r + 5)} fill="rgba(251,113,133,0.45)" />
+                    <Path d={half(r + 5, false)} fill={sides[0].glow} />
+                    <Path d={half(r + 5)} fill={sides[1].glow} />
                   </>
                 ) : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
-                <Circle cx={cx} cy={cy} r={r} fill={fill} />
-                {split ? <Path d={half(r)} fill="url(#orbDown)" /> : null}
+                <Circle cx={cx} cy={cy} r={r} fill={sides ? sides[0].fill : fill} />
+                {sides && sides[1] !== sides[0] ? <Path d={half(r)} fill={sides[1].fill} /> : null}
                 <Circle cx={cx} cy={cy} r={r} fill="none" stroke={ring} strokeWidth={ringW} />
+                {/* Half amber or green: a dark edge keeps the label readable on both colours. */}
+                {marked === 1 ? (
+                  <SvgText x={cx} y={cy + 4 * dotScale} fontSize={11 * dotScale} fontFamily={fonts.labelBold} fill="#0b1530" stroke="#0b1530" strokeWidth={2} textAnchor="middle">
+                    {d.label}
+                  </SvgText>
+                ) : null}
                 <SvgText x={cx} y={cy + 4 * dotScale} fontSize={(k === 'ghost' ? 9 : 11) * dotScale} fontFamily={fonts.labelBold} fill={text} textAnchor="middle">
                   {d.label}
                 </SvgText>
@@ -229,9 +247,11 @@ export function scaleDots(opts: {
   position?: { ring?: string } | null;
   /** Steps of the descending form, for a scale that has its own. Both forms show at once. */
   down?: number[];
+  /** Notes that count for one form only, by "string:fret". */
+  ways?: Record<string, Way>;
   frets?: number;
 }): NeckDot[] {
-  const { tun, root, steps, flats, display, inPosition, position, down } = opts;
+  const { tun, root, steps, flats, display, inPosition, position, down, ways } = opts;
   const frets = opts.frets ?? FRETS;
   const out: NeckDot[] = [];
   tun.forEach((m, s) => {
@@ -247,7 +267,7 @@ export function scaleDots(opts: {
       }
       const label = display === 'notes' ? noteName(pc, flats) : display === 'intervals' ? (iv === 0 ? 'R' : scaleIntervalLabel(iv, steps)) : String((up ? steps : down!).indexOf(iv) + 1);
       if (!inPosition(s, f)) out.push({ string: s, fret: f, label, kind: 'faint' });
-      else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : up ? 'note' : 'down', split: up && inDown, ring: position?.ring });
+      else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : 'note', form: down && (ways?.[`${s}:${f}`] ?? (up && inDown ? 'both' : up ? 'up' : 'down')), ring: position?.ring });
     }
   });
   return out;

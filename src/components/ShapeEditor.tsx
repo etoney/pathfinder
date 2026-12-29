@@ -2,10 +2,19 @@
 import React from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import type { CustomShape } from '../state/shapes';
-import { Hint, Label, Panel, SmallButton } from '../ui/kit';
+import type { Way } from '../theory';
+import { Hint, Label, Panel, Segmented, SmallButton } from '../ui/kit';
 import { colors, fonts } from '../ui/theme';
 
-export function ShapeNamePanel({ title, name, placeholder, onChange }: { title: string; name: string; placeholder: string; onChange: (name: string) => void }) {
+export function ShapeNamePanel({ title, name, placeholder, onChange, pick, onPick }: {
+  title: string;
+  name: string;
+  placeholder: string;
+  onChange: (name: string) => void;
+  /** On a scale with two forms: which one a tapped note is picked for. */
+  pick?: Way | 'both';
+  onPick: (pick: Way | 'both') => void;
+}) {
   return (
     <Panel>
       <Label>{title}</Label>
@@ -20,6 +29,17 @@ export function ShapeNamePanel({ title, name, placeholder, onChange }: { title: 
         maxLength={30}
         style={st.input}
       />
+      {pick ? (
+        <>
+          <Label style={{ marginTop: 8 }}>Tapped notes are for</Label>
+          <Segmented
+            options={[{ value: 'up', label: '↑ Ascending', flex: 10 }, { value: 'down', label: '↓ Descending', flex: 11 }, { value: 'both', label: 'Both', flex: 6 }]}
+            value={pick}
+            onChange={onPick}
+          />
+          <Hint>Amber shows what you picked: the left half is ascending, the right half descending.</Hint>
+        </>
+      ) : null}
     </Panel>
   );
 }

@@ -2,6 +2,9 @@
 import { FRETS, SCALES, type InstrumentId } from './instruments';
 import { mod12 } from './notes';
 
+/** A direction of a scale that goes up and comes down in different notes. */
+export type Way = 'up' | 'down';
+
 export interface ScalePosition {
   id: string;
   /** Shape letter (CAGED), pattern number (the scale degree the pattern starts on) or the player's own name for it. */
@@ -15,6 +18,8 @@ export interface ScalePosition {
   perString?: number;
   /** For 3nps / box patterns and custom shapes: the exact "string:fret" cells in the pattern. */
   keys?: Set<string>;
+  /** Custom shapes: the cells that count for one direction only, though the scale may have the note in both. */
+  ways?: Record<string, Way>;
 }
 
 const SHAPES: [string, number, number, string][] = [
@@ -105,10 +110,10 @@ export function inPosition(pos: ScalePosition | null, string: number, fret: numb
 }
 
 /** The scale notes of a position from its lowest to its highest pitch, for playing it. A pitch found on two strings counts once. */
-export function positionNotes(pos: ScalePosition, root: number, steps: number[], tun: number[]): number[] {
+export function positionNotes(pos: ScalePosition, root: number, steps: number[], tun: number[], way: Way = 'up'): number[] {
   const notes = new Set<number>();
   tun.forEach((open, s) => {
-    for (let f = pos.lo; f <= pos.hi; f++) if (steps.includes(mod12(open + f - root)) && inPosition(pos, s, f)) notes.add(open + f);
+    for (let f = pos.lo; f <= pos.hi; f++) if (steps.includes(mod12(open + f - root)) && inPosition(pos, s, f) && (pos.ways?.[`${s}:${f}`] ?? way) === way) notes.add(open + f);
   });
   return [...notes].sort((a, b) => a - b);
 }
