@@ -1,4 +1,4 @@
-import { cellsInKey, freeName, newShape, nextPitch, putShape, shapePosition, toggleCell, type CustomShape } from '../state/shapes';
+import { cellsInKey, freeName, newShape, nextPitch, putShape, shapePosition, tapWays, toggleCell, type CustomShape } from '../state/shapes';
 
 const home = { scale: 5, inst: 'g6' as const, tuning: 0 };
 const shape = (cells: string[], root = 9): CustomShape => ({ ...newShape(home, root), name: 'Shape 1', cells });
@@ -37,4 +37,21 @@ it('adds and takes out notes, and names, adds and replaces shapes', () => {
   const both = putShape(saved, s);
   expect(both).toHaveLength(2);
   expect(putShape(both, { ...s, name: 'New name' }).map((x) => x.name)).toEqual(['Shape 1', 'New name']);
+});
+
+it('keeps the direction a note was picked for, in every key', () => {
+  const both = ['up', 'down'] as const;
+  const s = tapWays(tapWays(shape([]), '0:5', [...both], 'up'), '0:7', [...both], 'both');
+  expect(s).toMatchObject({ cells: ['0:5', '0:7'], ways: { '0:5': 'up' } });
+  expect(shapePosition(s, 11)).toMatchObject({ ways: { '0:7': 'up' } });
+  /* The other direction adds to it, and both at once takes it out. */
+  const full = tapWays(s, '0:5', [...both], 'down');
+  expect(full).toMatchObject({ cells: ['0:7', '0:5'], ways: {} });
+  expect(tapWays(full, '0:5', [...both], 'both').cells).toEqual(['0:7']);
+  /* A note of one form counts for that one, whatever is being picked. */
+  expect(tapWays(shape([]), '0:3', ['down'], 'up')).toMatchObject({ cells: ['0:3'], ways: {} });
+  /* Going down, a note picked for going up is still to come. */
+  const tun = [40, 45, 50, 55, 59, 64];
+  const down = [0, 2, 3, 5, 7, 8, 10];
+  expect(nextPitch({ ...shape(['0:3', '0:5']), ways: { '0:3': 'up' } }, down, tun, true)).toBe(43);
 });

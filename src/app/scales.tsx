@@ -9,10 +9,10 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { ShapeButtons, ShapeNamePanel } from '../components/ShapeEditor';
 import { ShapePicker } from '../components/ShapePicker';
 import { useApp } from '../state/AppState';
-import { cell, cellsInKey, freeName, headingDown, newShape, nextPitch, sameHome, shapePosition, toggleCell, type CustomShape } from '../state/shapes';
+import { cell, freeName, headingDown, newShape, nextPitch, sameHome, shapeInKey, shapePosition, tapWays, toggleCell, type CustomShape } from '../state/shapes';
 import { playChord, playRun } from '../audio/sound';
-import { SCALES, chordParts, defaultVoicing, inPosition, keyTheory, mod12, noteName, positionNotes, scalePositions, type Chord, type ScalePosition } from '../theory';
-import { Hint, Label, SmallButton } from '../ui/kit';
+import { SCALES, chordParts, defaultVoicing, inPosition, keyTheory, mod12, noteName, positionNotes, scalePositions, type Chord, type ScalePosition, type Way } from '../theory';
+import { Hint, Label, Pill, SmallButton } from '../ui/kit';
 import { cardWidth, useContentWidth, usePageWidth, useRoomy } from '../ui/layout';
 import { useLandscape } from '../ui/orientation';
 import { colors, fonts } from '../ui/theme';
@@ -23,6 +23,8 @@ export default function Scales() {
   const [posId, setPosId] = useState<string | null>(null);
   /** The custom shape being made or changed. */
   const [draft, setDraft] = useState<CustomShape | null>(null);
+  /** On a scale with two forms: which one a tapped note is picked for. */
+  const [pick, setPick] = useState<Way | 'both'>('both');
   const landscape = useLandscape();
   const pageWidth = usePageWidth();
   const neck = usePageNeck();
@@ -42,40 +44,54 @@ export default function Scales() {
   /* A half-made shape waits while another key or tuning is on show. */
   const making = draft && draft.root === root && sameHome(draft, { scale, inst, tuning }) ? draft : null;
   const pos: ScalePosition | null = making ? shapePosition(making, root) : positions.find((p) => p.id === posId) ?? null;
-  /* On a scale with two forms, the last two taps tell which way the player is going. */
-  const goingDown = !!down && !!making && headingDown(making, tun);
+  /* On a scale with two forms, the next note goes the way that is being picked. With Both, the last two taps tell. */
+  const goingDown = !!down && !!making && (pick === 'both' ? headingDown(making, tun) : pick === 'down');
   const next = useMemo(() => (making ? nextPitch(making, goingDown ? down! : sc.steps, tun, goingDown) : null), [making, sc.steps, tun, down, goingDown]);
   const dots = useMemo(() => {
     /* Custom always shows note names; the display chosen in Settings stays for the rest. */
-    const look = { tun, root, steps: sc.steps, flats: tri.flats, down, display: making || pos?.kind === 'custom' ? 'notes' as const : scaleDisplay };
+    const look = { tun, root, steps: sc.steps, flats: tri.flats, down, ways: making ? undefined : pos?.ways, display: making || pos?.kind === 'custom' ? 'notes' as const : scaleDisplay };
     if (!making) return scaleDots({ ...look, inPosition: (s, f) => inPosition(pos, s, f), position: pos ? { ring: pos.color } : null });
     /* Only scale notes show. The tapped ones turn amber and the next one green, everywhere it can be played. A root keeps a white ring. */
     return scaleDots({ ...look, inPosition: () => true, position: {} }).map((d): NeckDot => {
+      if (d.form) {
+        const at = cell(d.string, d.fret);
+        const has = making.cells.includes(at);
+        const nextWay: Way = goingDown ? 'down' : 'up';
+        const mark = (w: Way) => {
+          if (d.form !== 'both' && d.form !== w) return undefined;
+          if (has && (making.ways?.[at] ?? w) === w) return 'picked' as const;
+          return tun[d.string] + d.fret === next && (pick === 'both' || d.form !== 'both' || w === nextWay) ? 'next' as const : undefined;
+        };
+        return { ...d, marks: { up: mark('up'), down: mark('down') } };
+      }
       const kind = making.cells.includes(cell(d.string, d.fret)) ? 'picked' : tun[d.string] + d.fret === next ? 'next' : null;
       return kind ? { ...d, kind, ring: d.kind === 'root' ? '#ffffff' : undefined } : d;
     });
-  }, [tun, root, sc.steps, tri.flats, scaleDisplay, pos, making, next, down]);
+  }, [tun, root, sc.steps, tri.flats, scaleDisplay, pos, making, next, down, pick, goingDown]);
 
   const startShape = () => { tap(); app.hideToast(); setDraft(newShape({ scale, inst, tuning }, root)); };
   const editShape = () => {
     const shape = own.find((x) => x.id === posId);
-    const cells = shape && cellsInKey(shape, root);
-    if (!cells) return;
+    const moved = shape && shapeInKey(shape, root);
+    if (!moved) return;
     tap();
     app.hideToast();
-    setDraft({ ...shape, root, cells });
+    setDraft(moved);
   };
   const tapNote = (s: number, f: number) => {
     const step = mod12(tun[s] + f - root);
     if (!making || !(sc.steps.includes(step) || down?.includes(step))) return;
     tap();
-    setDraft(toggleCell(making, cell(s, f)));
+    if (!down) return setDraft(toggleCell(making, cell(s, f)));
+    const forms = (['up', 'down'] as const).filter((w) => (w === 'up' ? sc.steps : down).includes(step));
+    setDraft(tapWays(making, cell(s, f), forms, pick));
   };
   const cancelShape = () => {
     tap();
     setDraft(null);
     const before = own.find((x) => x.id === making?.id);
-    const changed = before ? before.name !== making?.name || String(cellsInKey(before, root)) !== String(making?.cells) : !!making?.cells.length;
+    const content = (x?: CustomShape | null) => JSON.stringify([x?.name, x?.cells, x?.ways ?? {}]);
+    const changed = before ? content(shapeInKey(before, root)) !== content(making) : !!making?.cells.length;
     if (changed) app.say({ text: before ? 'Changes not saved' : 'Shape not saved', undo: () => setDraft(making) });
   };
   const saveShape = () => {
@@ -95,13 +111,13 @@ export default function Scales() {
   const playScale = () => {
     tap();
     /* A scale with two forms goes up in one and comes back down in the other. */
-    const run = (notes: (steps: number[]) => number[]) => {
-      const up = notes(sc.steps);
-      const back = down ? notes(down).reverse() : [];
+    const run = (notes: (steps: number[], way: Way) => number[]) => {
+      const up = notes(sc.steps, 'up');
+      const back = down ? notes(down, 'down').reverse() : [];
       playRun([...up, ...(back[0] === up[up.length - 1] ? back.slice(1) : back)], bass);
     };
     /* A shape plays all of its own notes, low to high, so each one sounds different. */
-    if (pos) return run((steps) => positionNotes(pos, root, steps, tun));
+    if (pos) return run((steps, way) => positionNotes(pos, root, steps, tun, way));
     /* All notes: from the lowest root on the neck, one octave. */
     let low = Infinity;
     tun.forEach((m) => { for (let x = m; x <= m + 4; x++) if (mod12(x - root) === 0 && x < low) low = x; });
@@ -148,13 +164,14 @@ export default function Scales() {
   const playButton = <SmallButton accent title={pos ? '▶  Play shape' : '▶  Play scale'} onPress={playScale} />;
 
   const picker = { positions, selected: pos, onSelect: setPosId, onNew: startShape, onEdit: editShape, onDelete: deleteShape };
-  const shapeButtons = making ? <ShapeButtons row={landscape} shape={making} onCancel={cancelShape} onClear={() => { tap(); setDraft({ ...making, cells: [] }); }} onSave={saveShape} /> : null;
+  const shapeButtons = making ? <ShapeButtons row={landscape} shape={making} onCancel={cancelShape} onClear={() => { tap(); setDraft({ ...making, cells: [], ways: undefined }); }} onSave={saveShape} /> : null;
   const hidden = own.length - positions.filter((p) => p.kind === 'custom').length;
 
   if (landscape) {
     return (
       <FullNeck title={`${noteName(root, tri.flats)} ${sc.name}`} tun={tun} dots={dots} lefty={lefty} onCellPress={making ? tapNote : undefined}>
-        {down ? <View><Text style={st.key}>↑ Ascending</Text><Text style={[st.key, { color: colors.down }]}>↓ Descending</Text></View> : null}
+        {down && making ? <Pill title={PICKS[pick].label} dot={PICKS[pick].color} onPress={() => { tap(); setPick(PICKS[pick].next); }} /> : null}
+        {down && !making ? <View><Text style={st.key}>↑ Ascending</Text><Text style={[st.key, { color: colors.down }]}>↓ Descending</Text></View> : null}
         {shapeButtons ?? <ShapePicker row {...picker} />}
         {playButton}
       </FullNeck>
@@ -173,6 +190,8 @@ export default function Scales() {
             name={making.name}
             placeholder={freeName(app.shapes, making)}
             onChange={(name) => setDraft({ ...making, name })}
+            pick={down && pick}
+            onPick={(x) => { tap(); setPick(x); }}
           />
         ) : <ShapePicker {...picker} />}
         {hidden && !making ? <Hint>{hidden === 1 ? 'One of your shapes is' : `${hidden} of your shapes are`} too wide to fit on the neck in this key.</Hint> : null}
@@ -195,6 +214,13 @@ export default function Scales() {
     </View>
   );
 }
+
+/** The choice of what a tap is for, as one button on the full neck: each press goes to the next. */
+const PICKS: Record<Way | 'both', { label: string; color?: string; next: Way | 'both' }> = {
+  both: { label: 'Tap: both', next: 'up' },
+  up: { label: 'Tap: ↑ up', color: colors.neon, next: 'down' },
+  down: { label: 'Tap: ↓ down', color: colors.down, next: 'both' },
+};
 
 const st = StyleSheet.create({
   page: { padding: 16, gap: 12, paddingBottom: 32 },

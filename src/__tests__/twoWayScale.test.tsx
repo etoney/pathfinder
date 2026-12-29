@@ -15,6 +15,7 @@ jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsyn
 const settle = () => act(async () => { jest.advanceTimersByTime(500); });
 const press = async (text: string) => { await act(async () => { fireEvent.press(screen.getByText(text)); }); await settle(); };
 const pressLabel = async (label: string) => { await act(async () => { fireEvent.press(screen.getByLabelText(label)); }); await settle(); };
+const pressButton = async (name: string) => { await act(async () => { fireEvent.press(screen.getByRole('button', { name })); }); await settle(); };
 const UP = 'Scale notes: A, whole step, B, half step, C, whole step, D, whole step, E, whole step, F#, whole step, G#, half step, A';
 const DOWN = 'Scale notes going down: A, whole step, G, whole step, F, half step, E, whole step, D, whole step, C, half step, B, whole step, A';
 
@@ -45,6 +46,32 @@ it('shows and plays the classical melodic minor both ways', async () => {
   await press('Save shape');
   await press('▶  Play shape');
   expect(mockRun).toHaveBeenLastCalledWith([42, 41]);
+
+  /* E going up only, G and D coming down only, C both ways: E is in both forms but plays once. */
+  await press('+ New shape');
+  await pressButton('↑ Ascending');
+  await pressLabel('String 5, fret 7');
+  await pressButton('↓ Descending');
+  for (const fret of [10, 5]) await pressLabel(`String 5, fret ${fret}`);
+  await pressButton('Both');
+  await pressLabel('String 5, fret 3');
+  await press('Save shape');
+  await press('▶  Play shape');
+  expect(mockRun).toHaveBeenLastCalledWith([48, 52, 55, 50, 48]);
+
+  /* Picking the other direction as well makes it both; picking it again takes that one out. */
+  await press('Edit');
+  await pressButton('↓ Descending');
+  await pressLabel('String 5, fret 7');
+  await press('Save shape');
+  await press('▶  Play shape');
+  expect(mockRun).toHaveBeenLastCalledWith([48, 52, 55, 52, 50, 48]);
+  await press('Edit');
+  await pressButton('↑ Ascending');
+  await pressLabel('String 5, fret 7');
+  await press('Save shape');
+  await press('▶  Play shape');
+  expect(mockRun).toHaveBeenLastCalledWith([48, 55, 52, 50, 48]);
 
   /* The chords of the way down open as they are named here: G, not the G#dim of the way up. */
   await press('G');
