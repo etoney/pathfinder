@@ -12,6 +12,7 @@ import { Hint, Label, Panel, Pill, Segmented, SmallButton } from '../ui/kit';
 import { OptionField } from '../ui/OptionField';
 import { colors, fonts, glow } from '../ui/theme';
 import { ChordStrip } from './ChordStrip';
+import { KeyFinder } from './KeyFinder';
 import { PlayIcon } from './PlayIcon';
 import { SongPicker } from './SongPicker';
 import { TempoField } from './TempoField';
@@ -26,6 +27,7 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
   const { tun, lefty, bass, inst, tuning, title, bpm, timeSig, root, scale, theory, progression, click, countIn, set, setSong, tap } = app;
   const { playing, index, toggle } = usePlayer();
   const [note, setNote] = useState('');
+  const [finding, setFinding] = useState(false);
   const at = progression.findIndex((p) => p.id === selected);
 
   const needsChord = () => {
@@ -111,6 +113,8 @@ export function ProgressionSection({ onDragging }: { onDragging: (dragging: bool
           )}
         </>
       )}
+      <SmallButton title="Find the key" onPress={() => { if (!needsChord()) { tap(); setFinding(true); } }} />
+      <KeyFinder visible={finding} onClose={() => setFinding(false)} />
       <View style={st.row}>
         <ToolButton label={playing ? 'Stop' : 'Play'} accent onPress={() => { if (!needsChord()) { onSelect(null); toggle(); } }} icon={playing ? 'stop' : 'play'} />
         <ToolButton label="Share PDF" onPress={share} icon="share" />
