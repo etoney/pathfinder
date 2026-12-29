@@ -48,6 +48,12 @@ export function nextPitch(shape: CustomShape, steps: number[], tun: number[], do
   return null;
 }
 
+/** True when the last two notes tapped go down in pitch. */
+export function headingDown(shape: CustomShape, tun: number[]): boolean {
+  const [before, last] = shape.cells.slice(-2).map(parse).map(([s, f]) => tun[s] + f);
+  return last < before;
+}
+
 /** The shape's cells in a key: moved up or down, whichever is nearer, so all of it is on the neck. Null when it is too wide to fit. */
 export function cellsInKey(shape: CustomShape, root: number): string[] | null {
   const up = (root - shape.root + 12) % 12;

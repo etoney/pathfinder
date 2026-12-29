@@ -148,6 +148,23 @@ describe('classical melodic minor', () => {
     /* Saved keys hold the index. */
     expect(SCALES.indexOf(modern)).toBe(8);
   });
+  it('has both forms in every 3 notes per string pattern, in every key', () => {
+    const at = SCALES.findIndex((s) => s.down !== undefined);
+    const { steps, down } = SCALES[at];
+    const both = new Set([...steps, ...SCALES[down!].steps]);
+    for (let root = 0; root < 12; root++) {
+      const patterns = scalePositions(root, at, STANDARD_GUITAR, 'g6', 0).filter((p) => p.kind === 'nps');
+      expect(patterns.length).toBe(7);
+      for (const p of patterns) {
+        const cells = [...p.keys!].map((k) => k.split(':').map(Number));
+        const found = new Set(cells.map(([s, f]) => (STANDARD_GUITAR[s] + f - root + 120) % 12));
+        expect(found).toEqual(both);
+        expect(Math.min(...cells.map((c) => c[1]))).toBeGreaterThanOrEqual(0);
+        expect(Math.max(...cells.map((c) => c[1]))).toBeLessThanOrEqual(17);
+        expect(p.hi - p.lo).toBeLessThanOrEqual(7);
+      }
+    }
+  });
 });
 
 describe('chord builder', () => {

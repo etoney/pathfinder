@@ -33,25 +33,20 @@ it('shows and plays the classical melodic minor both ways', async () => {
   await press('Melodic minor (classical)');
   await press('Done');
 
+  /* Both forms show at once. Play goes up in one and down in the other. */
   expect(screen.getByLabelText(UP)).toBeTruthy();
-  await press('▶  Play scale');
-  expect(mockRun).toHaveBeenLastCalledWith([45, 47, 48, 50, 52, 54, 56, 57]);
-
-  await press('↓ Descending');
   expect(screen.getByLabelText(DOWN)).toBeTruthy();
   await press('▶  Play scale');
-  expect(mockRun).toHaveBeenLastCalledWith([57, 55, 53, 52, 50, 48, 47, 45]);
+  expect(mockRun).toHaveBeenLastCalledWith([45, 47, 48, 50, 52, 54, 56, 57, 55, 53, 52, 50, 48, 47, 45]);
 
-  /* In a custom shape the next note is the one below. */
+  /* A custom shape takes notes of either form: F and F#, but not A#. */
   await press('Custom');
-  await pressLabel('String 6, fret 5');
+  for (const fret of [1, 2, 6]) await pressLabel(`String 6, fret ${fret}`);
   await press('Save shape');
-  await press('↑ Ascending');
-  expect(screen.queryByLabelText('Shape 1, frets 5 to 5')).toBeNull();
-  await press('↓ Descending');
-  expect(screen.getByLabelText('Shape 1, frets 5 to 5')).toBeTruthy();
+  await press('▶  Play shape');
+  expect(mockRun).toHaveBeenLastCalledWith([42, 41]);
 
-  /* Its chords open as they are named here: G, not the G#dim of the way up. */
+  /* The chords of the way down open as they are named here: G, not the G#dim of the way up. */
   await press('G');
   expect(screen.getAllByLabelText('Play G').length).toBeGreaterThan(0);
 }, 120000);
