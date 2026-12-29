@@ -9,7 +9,7 @@ const STEP = ['', 'H', 'W', 'W+H', '2W'];
 const SPOKEN = ['', 'half step', 'whole step', 'whole and a half step', 'two whole steps'];
 
 /** The scale's notes up to the octave, or down from it, with the step to the next note under each pair. */
-export function ScaleSteps({ root, steps, flats, next, down }: {
+export function ScaleSteps({ root, steps, flats, next, down, title }: {
   root: number;
   steps: number[];
   flats: boolean;
@@ -17,6 +17,8 @@ export function ScaleSteps({ root, steps, flats, next, down }: {
   next?: number | null;
   /** Lists the notes from high to low, in the descending colour. */
   down?: boolean;
+  /** Name above the row, in the colour of its notes. */
+  title?: string;
 }) {
   const all = down ? [12, ...[...steps].reverse()] : [...steps, 12];
   const names = all.map((x) => noteName(mod12(root + x), flats));
@@ -24,6 +26,7 @@ export function ScaleSteps({ root, steps, flats, next, down }: {
   const spoken = names.map((n, i) => (i < sizes.length ? `${n}, ${SPOKEN[sizes[i]]}` : n)).join(', ');
   return (
     <View accessible accessibilityLabel={`Scale notes${down ? ' going down' : ''}: ${spoken}`} style={st.box}>
+      {title ? <Text style={[st.title, down && { color: colors.down }]}>{title}</Text> : null}
       <View style={st.row}>
         {names.map((n, i) => (
           <Text key={i} style={[st.note, down && { color: colors.down }, mod12(all[i]) === 0 && st.root, next === mod12(root + all[i]) && { color: NEXT_COLOR }]}>{n}</Text>
@@ -43,6 +46,7 @@ const st = StyleSheet.create({
   box: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   row: { flexDirection: 'row' },
   half: { flex: 0.5 },
+  title: { textAlign: 'center', fontFamily: fonts.label, fontSize: 13, lineHeight: 18, color: colors.neonSoft },
   note: { flex: 1, textAlign: 'center', fontFamily: fonts.bodySemi, fontSize: 18, lineHeight: 24, color: colors.neonSoft },
   root: { color: '#ffffff' },
   step: { flex: 1, textAlign: 'center', fontFamily: fonts.label, fontSize: 13, lineHeight: 18, color: colors.muted },

@@ -1,13 +1,13 @@
 /** Horizontal neck on an ebony board that scrolls sideways. Highest string on top, like tab. */
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
-import Svg, { Circle, Defs, G, Image as SvgImage, Line, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Image as SvgImage, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FRETS, mod12, noteName, scaleIntervalLabel } from '../theory';
 import { useContentWidth, useRoomy, useTall } from '../ui/layout';
 import { colors, fonts } from '../ui/theme';
 
 /**
- * root: chrome dot. note: neon-blue orb. down: a note of a scale's descending form (rose orb). faint: a scale note outside the chosen shape (dim, still labelled).
+ * root: chrome dot. note: neon-blue orb. down: a note only of a scale's descending form (rose orb). faint: a scale note outside the chosen shape (dim, still labelled).
  * ghost: a note outside the scale (small, dim). picked: a note tapped in the chord finder or for a custom shape (amber).
  * next: the scale note that follows the last one tapped (green).
  */
@@ -18,6 +18,8 @@ export interface NeckDot {
   fret: number;
   label: string;
   kind: DotKind;
+  /** A 'root' or 'note' that is in both the ascending and the descending form: half blue, half rose. */
+  split?: boolean;
   /** Ring colour, e.g. the CAGED shape colour. */
   ring?: string;
 }
@@ -162,15 +164,27 @@ export function Fretboard({ tun, dots, lefty, onCellPress, frets = FRETS, focusF
             const cy = rowY(d.string);
             const k = d.kind;
             const r = (k === 'ghost' ? 9 : 13) * dotScale;
-            const fill = k === 'root' ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'down' ? 'url(#orbDown)' : k === 'picked' ? '#f59e0b' : k === 'next' ? NEXT_COLOR : k === 'faint' ? '#070c1c' : '#060a18';
-            const ring = d.ring ?? (k === 'root' ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'down' ? '#fecdd3' : k === 'picked' ? '#ffd27a' : k === 'next' ? '#bbf7d0' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
-            const ringW = d.ring ? 2.5 : k === 'picked' || k === 'next' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
-            const text = k === 'root' || k === 'picked' || k === 'next' ? '#0b1530' : k === 'note' || k === 'down' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
-            const glow = k === 'root' ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'down' ? 'rgba(251,113,133,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'next' ? 'rgba(34,197,94,0.45)' : null;
+            const root = k === 'root';
+            const split = !!d.split && (root || k === 'note');
+            /** The left or right half of a circle. */
+            const half = (size: number, right = true) => `M ${cx} ${cy - size} A ${size} ${size} 0 0 ${right ? 1 : 0} ${cx} ${cy + size} Z`;
+            const fill = split ? 'url(#orb)' : root ? 'url(#chrome)' : k === 'note' ? 'url(#orb)' : k === 'down' ? 'url(#orbDown)' : k === 'picked' ? '#f59e0b' : k === 'next' ? NEXT_COLOR : k === 'faint' ? '#070c1c' : '#060a18';
+            /* A split root shows by its thick white ring, also inside a coloured shape. */
+            const ring = split && root ? '#ffffff' : d.ring ?? (split || root ? '#e2e8f0' : k === 'note' ? '#93c5fd' : k === 'down' ? '#fecdd3' : k === 'picked' ? '#ffd27a' : k === 'next' ? '#bbf7d0' : k === 'faint' ? '#1e3a8a' : '#1c2a52');
+            const ringW = split && root ? 3.5 : d.ring ? 2.5 : k === 'picked' || k === 'next' ? 2 : k === 'faint' || k === 'ghost' ? 1 : 1.5;
+            const text = split ? '#ffffff' : root || k === 'picked' || k === 'next' ? '#0b1530' : k === 'note' || k === 'down' ? '#ffffff' : k === 'faint' ? '#9aa3af' : '#6f82a8';
+            const glow = root ? 'rgba(147,197,253,0.45)' : k === 'note' ? 'rgba(59,130,246,0.45)' : k === 'down' ? 'rgba(251,113,133,0.45)' : k === 'picked' ? 'rgba(245,158,11,0.45)' : k === 'next' ? 'rgba(34,197,94,0.45)' : null;
             return (
               <G key={`d${d.string}:${d.fret}`} opacity={k === 'faint' ? 0.6 : 1}>
-                {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
-                <Circle cx={cx} cy={cy} r={r} fill={fill} stroke={ring} strokeWidth={ringW} />
+                {d.ring && k !== 'faint' && k !== 'ghost' ? <Circle cx={cx} cy={cy} r={r + 5} fill={d.ring} fillOpacity={0.3} /> : split ? (
+                  <>
+                    <Path d={half(r + 5, false)} fill="rgba(59,130,246,0.45)" />
+                    <Path d={half(r + 5)} fill="rgba(251,113,133,0.45)" />
+                  </>
+                ) : glow ? <Circle cx={cx} cy={cy} r={r + 5} fill={glow} /> : null}
+                <Circle cx={cx} cy={cy} r={r} fill={fill} />
+                {split ? <Path d={half(r)} fill="url(#orbDown)" /> : null}
+                <Circle cx={cx} cy={cy} r={r} fill="none" stroke={ring} strokeWidth={ringW} />
                 <SvgText x={cx} y={cy + 4 * dotScale} fontSize={(k === 'ghost' ? 9 : 11) * dotScale} fontFamily={fonts.labelBold} fill={text} textAnchor="middle">
                   {d.label}
                 </SvgText>
@@ -213,8 +227,8 @@ export function scaleDots(opts: {
   inPosition: (s: number, f: number) => boolean;
   /** A shape is chosen: notes outside it go faint, notes inside get its ring colour. */
   position?: { ring?: string } | null;
-  /** The notes are a scale's descending form. */
-  down?: boolean;
+  /** Steps of the descending form, for a scale that has its own. Both forms show at once. */
+  down?: number[];
   frets?: number;
 }): NeckDot[] {
   const { tun, root, steps, flats, display, inPosition, position, down } = opts;
@@ -224,15 +238,16 @@ export function scaleDots(opts: {
     for (let f = 0; f <= frets; f++) {
       const pc = mod12(m + f);
       const iv = mod12(pc - root);
-      const deg = steps.indexOf(iv);
-      if (deg < 0) {
+      const up = steps.includes(iv);
+      const inDown = !!down?.includes(iv);
+      if (!up && !inDown) {
         /* with All notes the other notes show as small ghosts, like the prototype */
         if (!position) out.push({ string: s, fret: f, label: noteName(pc, flats), kind: 'ghost' });
         continue;
       }
-      const label = display === 'notes' ? noteName(pc, flats) : display === 'intervals' ? (iv === 0 ? 'R' : scaleIntervalLabel(iv, steps)) : String(deg + 1);
+      const label = display === 'notes' ? noteName(pc, flats) : display === 'intervals' ? (iv === 0 ? 'R' : scaleIntervalLabel(iv, steps)) : String((up ? steps : down!).indexOf(iv) + 1);
       if (!inPosition(s, f)) out.push({ string: s, fret: f, label, kind: 'faint' });
-      else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : down ? 'down' : 'note', ring: position?.ring });
+      else out.push({ string: s, fret: f, label, kind: iv === 0 ? 'root' : up ? 'note' : 'down', split: up && inDown, ring: position?.ring });
     }
   });
   return out;

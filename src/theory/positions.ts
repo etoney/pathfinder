@@ -74,6 +74,7 @@ export function scalePositions(root: number, scale: number, tun: number[], inst:
       let set: [number, number][] | null = null;
       for (let off = 0; off <= 12 && !set; off += 12) set = npsSet(p, tun[0] + f0 + off);
       if (!set) continue;
+      if (sc.down !== undefined) set = withWayDown(set, p, nps, sc.steps, SCALES[sc.down].steps);
       const keys = new Set(set.map((x) => x[0] + ':' + x[1]));
       const fs = set.map((x) => x[1]);
       npsOut.push({ id: 'n' + p, name: String(p + 1), perString: nps, keys, lo: Math.min(...fs), hi: Math.max(...fs), kind: 'nps' });
@@ -82,6 +83,18 @@ export function scalePositions(root: number, scale: number, tun: number[], inst:
     out = out.concat(npsOut);
   }
   return out;
+}
+
+/** Adds the notes a scale has on the way down to a 3nps pattern, each on the string of the note it stands in for. */
+function withWayDown(set: [number, number][], from: number, perString: number, up: number[], down: number[]): [number, number][] {
+  const lower = set.flatMap(([s, f], i): [number, number][] => {
+    const deg = (from + s * perString + (i % perString)) % up.length;
+    return up[deg] === down[deg] ? [] : [[s, f - up[deg] + down[deg]]];
+  });
+  const all = [...set, ...lower];
+  /* A note that would be below the open string: the whole pattern goes up an octave, or that note is left out where it can't. */
+  if (all.every(([, f]) => f >= 0)) return all;
+  return all.every(([, f]) => f + 12 <= FRETS) ? all.map(([s, f]) => [s, f + 12]) : all.filter(([, f]) => f >= 0);
 }
 
 /** True when a scale note at string/fret belongs to the chosen position. */
