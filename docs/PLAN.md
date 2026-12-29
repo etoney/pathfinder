@@ -80,3 +80,7 @@ tunings, scale positions, the neck chord namer, finger numbers) with zero differ
 
 - Bundle ID `com.castledangermusic.pathfinder` OK? It cannot change after the first upload.
 - A high-resolution crest (1024 px or vector) for the app icon; the current icon is upscaled from 220 px.
+
+**Find the key (Charts)**
+- "Find the key" lists the keys that fit the open chart, likeliest first; tapping one makes it the app's key (the chords stay as they are).
+- Major, minor, harmonic minor, modes and blues; a minor key may borrow its V from harmonic minor. With no full match it shows the closest keys and the chords outside them (src/theory/keyFinder.ts).

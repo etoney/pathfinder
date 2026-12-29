@@ -5,3 +5,4 @@ export * from './dictionary';
 export * from './harmony';
 export * from './voicings';
 export * from './positions';
+export * from './keyFinder';
