@@ -22,6 +22,7 @@ A computer or tablet window gets the same big layouts as the iPad app (`src/ui/l
 
 - A wide window shows the whole neck, all seven key chords in a row, and the big chord beside its shapes (`src/ui/layout.ts`).
 - Browsers can't turn a phone, so the Full neck button is a hint to turn it by hand.
+- The full page has a "Back to the site" bar on top (`src/components/SiteBar.tsx`). It returns to the page the visitor came from, or to the front page. It is hidden inside a page and on the sideways full neck.
 - Sound uses Web Audio (`src/audio/webPlayer.ts`): loops have no gap, and the loop after a count-in also starts on iPhones.
 - Share PDF opens the share sheet on phones and downloads on computers. There is no Haptics setting.
 

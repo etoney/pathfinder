@@ -15,6 +15,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LaunchScreen } from '../components/LaunchScreen';
+import { SiteBar } from '../components/SiteBar';
 import { TabBar } from '../components/TabBar';
 import { ToastBar } from '../components/ToastBar';
 import { AppStateProvider } from '../state/AppState';
@@ -73,6 +74,7 @@ export default function RootLayout() {
       <PlayerProvider>
         <StatusBar style="light" />
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
+          <SiteBar />
           <Tabs
             backBehavior="history"
             tabBar={(props) => <TabBar {...props} onHeight={setTabBarHeight} />}
