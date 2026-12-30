@@ -95,6 +95,9 @@ export default function More() {
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://castledangermusic.com')} style={st.link}>
             <Text style={st.linkText}>castledangermusic.com</Text>
           </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://castledangermusic.com/pathfinder-privacy/')} style={st.link}>
+            <Text style={st.linkText}>Privacy policy</Text>
+          </Pressable>
         </Panel>
       </ScrollView>
     </View>
