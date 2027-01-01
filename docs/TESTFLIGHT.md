@@ -39,6 +39,14 @@ The same build runs on iPhone and iPad. TestFlight on an iPad offers it with the
 freely and works in any window size, next to other apps too, so pages must fit from about 320 to 1376 points wide.
 `src/ui/layout.ts` decides when a page gets its big layout. The App Store listing also needs iPad screenshots.
 
+## App Store
+
+- The version people see is `version` in `app.json`. Raise it for every App Store release; the build number takes care of itself.
+- Screenshots: `tool/appstore/screenshots.mjs` makes the whole set, for iPhone and iPad, from the web export of the same code.
+- `app.json` turns off background audio (the sound stops when the app is left, and Apple rejects apps that ask for it without using it).
+  It keeps a microphone text, because Apple checks for one when a library can record, even if the app never does.
+- `privacyManifests` in `app.json` repeats what the libraries declare. Update it, and the privacy policy page, if the app ever collects data.
+
 ## Other ways to build (optional)
 
 - **Xcode on a Mac:** `npm install`, `npx expo prebuild --platform ios`, open `ios/Pathfinder.xcworkspace`,
